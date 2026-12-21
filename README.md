@@ -24,11 +24,9 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 `min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
 
-#### Session Timeout `Integer` _optional_
+#### Session Timeout `Integer`, _optional_
 
-`sessionTimeout` sets the inactivity limit in milliseconds. Use `1800000` to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). If omitted, non-positive or invalid, the session lasts until client storage clears it.
-
-Each pageview, custom event or ecommerce event the component processes refreshes the activity time when the timeout is enabled. A gap longer than the timeout starts a new session on the same device. The [HTTP V2 session ID](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) is the session start in Unix milliseconds.
+`sessionTimeout` sets the inactivity limit in milliseconds. Use `1800000` to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). The first event after the limit is exceeded starts a new [session](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) on the same device. If omitted, non-positive or invalid, the session lasts until client storage clears it.
 
 ## Fields Description
 
