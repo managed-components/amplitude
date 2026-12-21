@@ -21,18 +21,6 @@ const getDeviceId = (event: MCEvent) => {
   return deviceId
 }
 
-// Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
-
-const getSessionId = (event: MCEvent) => {
-  const { client } = event
-  let sessionId = client.get('session_id')
-  if (!sessionId) {
-    sessionId = new Date().getTime().toString()
-    client.set('session_id', sessionId, { scope: 'session' })
-  }
-  return sessionId
-}
-
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
 const getEventId = (event: MCEvent) => {
   const { client } = event
@@ -42,6 +30,27 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
+  const value = settings.sessionTimeout
+  const timeout = typeof value === 'string' ? Number(value) : value
+  const sessionTimeout =
+    Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 0
+
+  const getSessionId = ({ client }: MCEvent) => {
+    const id = client.get('session_id')
+    const now = Date.now()
+    if (sessionTimeout) {
+      const lastActivity = Number(client.get('last_activity') ?? id)
+      client.set('last_activity', String(now), { scope: 'session' })
+      if (id && now - lastActivity <= sessionTimeout) return id
+    } else if (id) {
+      return id
+    }
+
+    const sessionId = String(now)
+    client.set('session_id', sessionId, { scope: 'session' })
+    return sessionId
+  }
+
   const getEventData = (
     event: MCEvent,
     pageview: boolean,
