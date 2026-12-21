@@ -124,14 +124,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const eventData = getEventData(event, true)
     sendEvent(eventData, isEUEndpoint)
 
-    if (
-      settings.dataLayerIdentity === true ||
-      settings.dataLayerIdentity === 'true'
-    ) {
-      const name = settings.dataLayerEventName
+    if (settings.dataLayerIdentity) {
       shareIdentity(
         event.client,
-        (typeof name === 'string' && name.trim()) || 'amplitude_identity_ready',
+        settings.dataLayerEventName || 'amplitude_identity_ready',
         eventData.device_id,
         Number(eventData.session_id)
       )

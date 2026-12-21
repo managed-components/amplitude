@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { setup, start } from './test-utils'
 
-it.each([{}, { dataLayerIdentity: 'false' }])(
+it.each([{}, { dataLayerIdentity: false }])(
   'keeps sharing off for %j',
   async settings => {
     const { emit, events, window } = await setup(settings)
@@ -12,7 +12,7 @@ it.each([{}, { dataLayerIdentity: 'false' }])(
 )
 
 it('shares the IDs on every pageview even when they are unchanged', async () => {
-  const { emit, events, window } = await setup({ dataLayerIdentity: 'true' })
+  const { emit, events, window } = await setup({ dataLayerIdentity: true })
   await emit('pageview')
   expect(events).toHaveLength(1)
   expect(events[0].device_id).toBeTruthy()
