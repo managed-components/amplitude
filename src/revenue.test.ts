@@ -26,6 +26,7 @@ it.each([
   ['Order Completed', { revenue: 0, total: 30 }, 0, 'Purchase'],
   ['Order Completed', { total: 30, value: 25 }, 30, 'Purchase'],
   ['Order Refunded', { value: 10 }, -10, 'Refund'],
+  ['Order Refunded', { revenue: 10 }, -10, 'Refund'],
   ['Order Refunded', { revenue: -10 }, -10, 'Refund'],
 ])('reports %s revenue for %j', async (name, amount, revenue, revenueType) => {
   const { emit, events } = await setup()

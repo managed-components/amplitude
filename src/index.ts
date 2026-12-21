@@ -42,24 +42,18 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
-  // https://github.com/managed-components/amplitude/issues/21
-  const isOrder = (name?: string) =>
-    name === 'Order Completed' || name === 'Order Refunded'
-
   const getEventData = (
     event: MCEvent,
     pageview: boolean,
-    ecomPayload?: any
+    ecomPayload?: ReturnType<typeof ecomDataMap>
   ) => {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
-    const payload = ecomPayload ? ecomPayload : event.payload
+    const payload = ecomPayload?.payload ?? event.payload
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
     delete payload.eu_data
 
-    const includeRevenue =
-      !ecomPayload || (isOrder(event.name) && Number.isFinite(payload.revenue))
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -83,12 +77,13 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(includeRevenue && {
-        ...((ecomPayload || payload.revenue) && { revenue: payload.revenue }),
+      ...(!ecomPayload && {
+        ...(payload.revenue && { revenue: payload.revenue }),
         ...(payload.revenueType && { revenueType: payload.revenueType }),
         ...(payload.productId && { productId: payload.productId }),
         ...(payload.quantity && { quantity: payload.quantity }),
       }),
+      ...ecomPayload?.transaction,
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -111,7 +106,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     payload = { ...payload, ...payload.ecommerce }
     delete payload.ecommerce
     payload.event_type = name
-    if (!isOrder(name)) return payload
+
+    // https://github.com/managed-components/amplitude/issues/21
+    const refund = name === 'Order Refunded'
+    if (!refund && name !== 'Order Completed') return { payload }
 
     if (payload.products?.length) {
       payload.productId = payload.products
@@ -122,13 +120,19 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         0
       )
     }
+
     const revenue = payload.revenue ?? payload.total ?? payload.value
-    if (Number.isFinite(revenue)) {
-      const refund = name === 'Order Refunded'
-      payload.revenue = refund ? -Math.abs(revenue) : revenue
-      payload.revenueType = refund ? 'Refund' : 'Purchase'
+    if (!Number.isFinite(revenue)) return { payload }
+
+    return {
+      payload,
+      transaction: {
+        revenue: refund ? -Math.abs(revenue) : revenue,
+        revenueType: refund ? 'Refund' : 'Purchase',
+        ...(payload.productId && { productId: payload.productId }),
+        ...(payload.quantity && { quantity: payload.quantity }),
+      },
     }
-    return payload
   }
 
   manager.addEventListener('pageview', async event => {
