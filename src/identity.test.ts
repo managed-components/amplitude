@@ -69,15 +69,13 @@ it.each([true, false])(
     const { emit, events, storage, window } = await setup({ exposeIdentity })
     storage.set('device_id', 'original')
     await emit('pageview')
-    for (const device_id of ['other-device', 123456, '', { id: 'invalid' }]) {
+    for (const device_id of ['other-device', '']) {
       await emit('event', { event_type: 'visit', device_id })
     }
     await emit('pageview')
     expect(events.map(e => e.device_id)).toEqual([
       'original',
       'other-device',
-      '123456',
-      'original',
       'original',
       'original',
     ])

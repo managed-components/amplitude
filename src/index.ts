@@ -11,14 +11,14 @@ const getUserId = (event: MCEvent): string | null => {
   return userId
 }
 
-const getDeviceId = ({ client, payload }: MCEvent) => {
-  const id = payload.device_id
-  if (typeof id === 'string' && id) return id
-  if (typeof id === 'number') return String(id)
-  const stored = client.get('device_id')
-  if (stored) return stored
-  const deviceId = crypto.randomUUID()
-  client.set('device_id', deviceId, { scope: 'infinite' })
+// Get the device ID stored in the client, if it does not exist, make a random one, save it in the client, and return it.
+const getDeviceId = (event: MCEvent) => {
+  const { client } = event
+  let deviceId = event.payload.device_id || client.get('device_id')
+  if (!deviceId) {
+    deviceId = crypto.randomUUID()
+    client.set('device_id', deviceId, { scope: 'infinite' })
+  }
   return deviceId
 }
 
