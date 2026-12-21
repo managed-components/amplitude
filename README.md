@@ -46,7 +46,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### Insert ID `string` _optional_
 
-`insert_id` identifies an event for [deduplication](https://amplitude.com/docs/apis/analytics/http-v2#event-deduplication). If omitted, the component uses the string `order_id` only for [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed) events with a numeric amount. Give each refund a distinct `insert_id`.
+`insert_id` Identifies an event for [deduplication](https://amplitude.com/docs/apis/analytics/http-v2#event-deduplication). If omitted, the component uses the string `order_id` only for [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed) events with a numeric amount. Give each refund a distinct `insert_id`.
 
 ##### User Properties `object` _optional_
 
