@@ -11,21 +11,20 @@ it.each([{}, { dataLayerIdentity: 'false' }])(
   }
 )
 
-it('shares the first pageview IDs once on the same page', async () => {
+it('shares the IDs on every pageview even when they are unchanged', async () => {
   const { emit, events, window } = await setup({ dataLayerIdentity: 'true' })
   await emit('pageview')
   expect(events).toHaveLength(1)
   expect(events[0].device_id).toBeTruthy()
   expect(Number(events[0].session_id)).toBe(start)
-  expect(window.dataLayer).toEqual([
-    {
-      event: 'amplitude_identity_ready',
-      amplitude_identity: { deviceId: events[0].device_id, sessionId: start },
-    },
-  ])
+  const message = {
+    event: 'amplitude_identity_ready',
+    amplitude_identity: { deviceId: events[0].device_id, sessionId: start },
+  }
+  expect(window.dataLayer).toEqual([message])
   await emit('pageview')
   expect(events).toHaveLength(2)
-  expect(window.dataLayer).toHaveLength(1)
+  expect(window.dataLayer).toEqual([message, message])
 })
 
 it('shares a returning device and its new session under the configured name', async () => {

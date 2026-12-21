@@ -14,14 +14,8 @@ export function shareIdentity(
 
   try {
     client.execute(`;
-      (() => {
-        const layer = window.dataLayer = window.dataLayer || []
-        const message = ${message}
-        const identity = message.amplitude_identity
-        const previous = layer.findLast(item => item?.event === message.event && item.amplitude_identity)?.amplitude_identity
-        if (previous?.deviceId === identity.deviceId && previous.sessionId === identity.sessionId) return
-        layer.push(message)
-      })();
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(${message});
     `)
   } catch {
     console.warn('Amplitude could not share the browser identity')
