@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` identifies a known user. The first valid ID wins, starting with the top-level `user_id` and then `ecommerce.user_id`. The component sends the same string in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and `user_properties.id`. It converts safe integers to strings and omits both fields when neither ID is usable. Supply IDs with leading zeros or more than 15 digits as strings.
+Supply `user_id` on the event payload for known users. The component sends it as a string in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and `user_properties.id`. It preserves string values and leaves ID validation to Amplitude. It omits both fields if the ID is absent or null.
 
 ---
 
