@@ -60,7 +60,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
+Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue`, `revenueType` and `currency`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
 This MC reports revenue only for the following ecommerce events with a numeric amount.
 
@@ -71,6 +71,7 @@ Set `name` to the exact event name. Refunds report negative revenue. Other event
 
 1. The MC uses `revenue` (including zero), then `total`, then `value`. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) excludes shipping and tax from `revenue`. [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase) excludes them from the `purchase` event’s `value`.
 2. `products` - an array of products and their details
+3. `currency` - passed through unchanged when provided. Use an uppercase ISO 4217 code such as `USD`.
 
 So for example, in WebCM the following snippet:
 
@@ -111,5 +112,6 @@ The resulting [HTTP V2 event](https://amplitude.com/docs/apis/analytics/http-v2#
 - `quantity`: `4`
 - `revenue`: `25.0`
 - `revenueType`: `Purchase`
+- `currency`: `USD`
 
 ---

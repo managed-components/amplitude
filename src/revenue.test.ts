@@ -10,7 +10,7 @@ it.each([
   ['Order Refunded', {}],
 ])('keeps %s data in event properties only (%j)', async (name, fields) => {
   const { emit, events } = await setup()
-  const ecommerce = { products, ...fields }
+  const ecommerce = { products, currency: 'USD', ...fields }
   await emit('ecommerce', { ecommerce }, name)
 
   expect(events[0].event_type).toBe(name)
@@ -19,10 +19,12 @@ it.each([
   expect(events[0]).not.toHaveProperty('revenueType')
   expect(events[0]).not.toHaveProperty('productId')
   expect(events[0]).not.toHaveProperty('quantity')
+  expect(events[0]).not.toHaveProperty('currency')
 })
 
 it.each([
   ['Order Completed', { revenue: 25, total: 30 }, 25, 'Purchase'],
+  ['Order Completed', { revenue: 25, productId: 'bundle' }, 25, 'Purchase'],
   ['Order Completed', { revenue: 0, total: 30 }, 0, 'Purchase'],
   ['Order Completed', { total: 30, value: 25 }, 30, 'Purchase'],
   ['Order Refunded', { value: 10 }, -10, 'Refund'],
@@ -34,11 +36,16 @@ it.each([
   await emit('ecommerce', data, name)
 
   expect(events[0]).toMatchObject({
+    event_type: name,
     revenue,
     revenueType,
+    currency: 'usd',
     productId: 'shirt',
     quantity: 2,
-    event_properties: data,
+  })
+  expect(events[0].event_properties).toEqual({
+    url: expect.any(String),
+    ...data,
   })
 })
 

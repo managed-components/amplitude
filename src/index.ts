@@ -50,12 +50,13 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload?.payload ?? event.payload
+    const eventType = ecomPayload ? event.name : payload.event_type
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
     delete payload.eu_data
 
     const eventData = {
-      event_type: pageview ? 'pageview' : payload.event_type,
+      event_type: pageview ? 'pageview' : eventType,
       ...(userId && {
         user_id: userId,
       }),
@@ -102,35 +103,35 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   const ecomDataMap = (event: MCEvent) => {
     const { name } = event
-    let { payload } = event
-    payload = { ...payload, ...payload.ecommerce }
-    delete payload.ecommerce
-    payload.event_type = name
+    const { ecommerce, ...properties } = event.payload
+    const payload = { ...properties, ...ecommerce }
 
     // https://github.com/managed-components/amplitude/issues/21
     const refund = name === 'Order Refunded'
     if (!refund && name !== 'Order Completed') return { payload }
 
+    const revenue = payload.revenue ?? payload.total ?? payload.value
+    if (!Number.isFinite(revenue)) return { payload }
+
+    let { productId, quantity } = payload
     if (payload.products?.length) {
-      payload.productId = payload.products
+      productId = payload.products
         .map((product: any) => product.product_id)
         .join()
-      payload.quantity ??= payload.products.reduce(
+      quantity ??= payload.products.reduce(
         (sum: any, product: any) => sum + parseInt(product.quantity, 10),
         0
       )
     }
-
-    const revenue = payload.revenue ?? payload.total ?? payload.value
-    if (!Number.isFinite(revenue)) return { payload }
 
     return {
       payload,
       transaction: {
         revenue: refund ? -Math.abs(revenue) : revenue,
         revenueType: refund ? 'Refund' : 'Purchase',
-        ...(payload.productId && { productId: payload.productId }),
-        ...(payload.quantity && { quantity: payload.quantity }),
+        ...(payload.currency && { currency: payload.currency }),
+        ...(productId && { productId }),
+        ...(quantity && { quantity }),
       },
     }
   }
