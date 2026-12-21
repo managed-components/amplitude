@@ -18,15 +18,15 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Expose Identity `boolean` _optional_
 
-`exposeIdentity` pushes `amplitude_identity.deviceId` and `amplitude_identity.sessionId` to `window.dataLayer` on pageview and when a new session starts. Use these IDs to initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Repeated pairs on the same page are suppressed. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
+`exposeIdentity` Pushes `amplitude_identity.deviceId` and `amplitude_identity.sessionId` to `window.dataLayer` on pageview and when a new session starts. Use these IDs to initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Repeated pairs on the same page are suppressed. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
 
 #### Identity Event Name `string` _optional_
 
-`identityEventName` sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
+`identityEventName` Sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
 
 #### Track Pageviews `boolean` _optional_
 
-`trackPageviews` sends pageviews to Amplitude by default (`true`). To share IDs without sending a pageview, keep the `pageview` action enabled, set `trackPageviews` to `false` and enable `exposeIdentity`.
+`trackPageviews` Sends pageviews to Amplitude by default (`true`). To share IDs without sending a pageview, keep the `pageview` action enabled, set `trackPageviews` to `false` and enable `exposeIdentity`.
 
 #### EU Data Residency `boolean` _optional_
 
