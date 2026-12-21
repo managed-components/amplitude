@@ -77,14 +77,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(ecomPayload
-        ? getOrderFields(payload)
-        : {
-            ...(payload.revenue && { revenue: payload.revenue }),
-            ...(payload.revenueType && { revenueType: payload.revenueType }),
-            ...(payload.productId && { productId: payload.productId }),
-            ...(payload.quantity && { quantity: payload.quantity }),
-          }),
+      ...(!ecomPayload && {
+        ...(payload.revenue && { revenue: payload.revenue }),
+        ...(payload.revenueType && { revenueType: payload.revenueType }),
+        ...(payload.productId && { productId: payload.productId }),
+        ...(payload.quantity && { quantity: payload.quantity }),
+      }),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -100,43 +98,43 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   }
 
   // https://github.com/managed-components/amplitude/issues/21
-  const getOrderFields = (payload: MCEvent['payload']) => {
-    const refund = payload.event_type === 'Order Refunded'
-    if (!refund && payload.event_type !== 'Order Completed') return {}
+  const ecomDataMap = (event: MCEvent) => {
+    const { name } = event
+    let { payload } = event
+    payload = { ...payload, ...payload.ecommerce }
+    delete payload.ecommerce
+    payload.event_type = name
+    const eventData = getEventData(event, false, payload)
 
-    // HTTP V2 requires an amount with productId or revenueType.
+    const refund = name === 'Order Refunded'
+    if (!refund && name !== 'Order Completed') return eventData
+
     // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-    const amount = payload.revenue ?? payload.total ?? payload.value
-    if (!Number.isFinite(amount)) return {}
+    const revenue = payload.revenue ?? payload.total ?? payload.value
+    if (!Number.isFinite(revenue)) return eventData
 
-    const { products, currency } = payload
+    eventData.revenue = refund ? -Math.abs(revenue) : revenue
+    eventData.revenueType = refund ? 'Refund' : 'Purchase'
+
+    const { currency, products } = payload
+    if (typeof currency === 'string' && /^[a-z]{3}$/i.test(currency)) {
+      eventData.currency = currency.toUpperCase()
+    }
     let { productId, quantity } = payload
     if (Array.isArray(products) && products.length) {
       productId = products
         .map(p => p?.product_id)
         .filter(Boolean)
         .join()
-      if (
-        quantity == null &&
-        products.every(p => Number.isSafeInteger(p?.quantity))
-      ) {
-        quantity = products.reduce((sum, p) => sum + p.quantity, 0)
+      if (products.every(p => Number.isSafeInteger(p?.quantity))) {
+        quantity ??= products.reduce((sum, p) => sum + p.quantity, 0)
       }
     }
-
-    return {
-      revenue: refund ? -Math.abs(amount) : amount,
-      revenueType: refund ? 'Refund' : 'Purchase',
-      ...(typeof currency === 'string' &&
-        /^[a-z]{3}$/i.test(currency) && { currency: currency.toUpperCase() }),
-      ...(typeof productId === 'string' && productId && { productId }),
-      ...(Number.isSafeInteger(quantity) && { quantity }),
+    if (typeof productId === 'string' && productId) {
+      eventData.productId = productId
     }
-  }
-
-  const ecomDataMap = ({ payload, name }: MCEvent) => {
-    const { ecommerce, ...fields } = payload
-    return { ...fields, ...ecommerce, event_type: name }
+    if (Number.isSafeInteger(quantity)) eventData.quantity = quantity
+    return eventData
   }
 
   manager.addEventListener('pageview', async event => {
@@ -153,8 +151,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   manager.addEventListener('ecommerce', async event => {
     const isEUEndpoint = !!event.payload.eu_data
-    const ecomPayload = ecomDataMap(event)
-    const eventData = getEventData(event, false, ecomPayload)
+    const eventData = ecomDataMap(event)
     sendEvent(eventData, isEUEndpoint)
   })
 
