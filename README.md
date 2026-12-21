@@ -60,19 +60,13 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
+Only `Order Completed` and `Order Refunded` report [Amplitude revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). Other ecommerce events such as `Checkout Started` keep the original amounts in `event_properties`. They do not set top-level `revenue` or `revenueType`.
 
-This MC therefore, supports two types of Ecommerce events:
+The component uses the first supplied amount in this order — `revenue`, `total`, then `value`. An explicit zero takes precedence. Completed orders use `Purchase`. Refunds use `Refund` and a negative amount. Supply the amount refunded for a partial refund.
 
-1. Order Completed
-2. Order Refunded
+When `products` is present, the component joins product IDs and sums quantities unless an explicit quantity is provided.
 
-You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
-
-1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
-2. `products` - an array of products and their details
-
-So for example, in WebCM the following snippet:
+For example, this WebCM call reports a purchase of 25 USD.
 
 ```javascript
 webcm.track('ecommerce', {
@@ -105,9 +99,7 @@ webcm.track('ecommerce', {
 })
 ```
 
-Will result in sending these Event Properties:
-
-- `$price`: `25.0`
+The resulting Amplitude event contains these properties.
 - `$productId`: `1111product,2222product`
 - `$quantity`: `4`
 - `$revenue`: `25.0`

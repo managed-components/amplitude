@@ -77,8 +77,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(payload.revenue && { revenue: payload.revenue }),
-      ...(payload.revenueType && { revenueType: payload.revenueType }),
+      ...getRevenue(event, ecomPayload),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
@@ -95,27 +94,38 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
+  const getRevenue = (event: MCEvent, ecommerce?: MCEvent['payload']) => {
+    if (!ecommerce) {
+      const { revenue, revenueType } = event.payload
+      return {
+        ...(revenue && { revenue }),
+        ...(revenueType && { revenueType }),
+      }
+    }
 
-  const ecomDataMap = (event: MCEvent) => {
-    const { type, name } = event
-    let { payload } = event
-    payload = { ...payload, ...payload.ecommerce }
-    delete payload.ecommerce
-    if (type === 'ecommerce') {
-      payload.event_type = name
-      payload.productId = payload.products
-        .map((product: any) => product.product_id)
-        .join()
-      payload.quantity ??= payload.products.reduce(
-        (sum: any, product: any) => sum + parseInt(product.quantity, 10),
+    const refund = event.name === 'Order Refunded'
+    if (!refund && event.name !== 'Order Completed') return {}
+
+    const amount = ecommerce.revenue ?? ecommerce.total ?? ecommerce.value
+    return {
+      ...(amount != null && { revenue: refund ? -Math.abs(amount) : amount }),
+      revenueType: refund ? 'Refund' : 'Purchase',
+    }
+  }
+
+  const ecomDataMap = ({ payload, name }: MCEvent) => {
+    const { ecommerce, ...fields } = payload
+    const result = { ...fields, ...ecommerce, event_type: name }
+    const products: { product_id: string; quantity: number | string }[] =
+      result.products
+    if (Array.isArray(products) && products.length) {
+      result.productId = products.map(product => product.product_id).join()
+      result.quantity ??= products.reduce(
+        (sum, product) => sum + parseInt(String(product.quantity), 10),
         0
       )
-      payload.revenue = payload.revenue || payload.total || payload.value
-      if (name === 'Order Completed') payload.revenueType = 'Purchase'
-      else if (name === 'Order Refunded') payload.revenueType = 'Refund'
     }
-    return payload
+    return result
   }
 
   manager.addEventListener('pageview', async event => {
