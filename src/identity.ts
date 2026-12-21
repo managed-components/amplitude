@@ -13,7 +13,7 @@ export function shareIdentity(
   })
 
   try {
-    client.execute(`;
+    client.execute(`
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push(${message});
     `)
