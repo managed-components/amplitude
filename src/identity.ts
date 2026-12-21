@@ -7,7 +7,6 @@ export function shareIdentity(
   deviceId: string,
   sessionId: number
 ) {
-  // Both the configured event name and the device ID can contain a closing script tag.
   const message = JSON.stringify({
     event,
     amplitude_identity: { deviceId, sessionId },

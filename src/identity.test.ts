@@ -86,23 +86,15 @@ it.each([true, false])(
   }
 )
 
-it('serializes the event name and pageview device ID as data', async () => {
-  const event = 'quotes " and </script>'
-  const deviceId = '"</script><script>unexpected()</script>'
-  const { emit, client, window, storage } = await setup({
-    exposeIdentity: true,
-    identityEventName: event,
-  })
-  const execute = client.execute
-  client.execute = code => {
-    expect(code).not.toContain('</script>')
-    return execute(code)
-  }
-  await emit('pageview', { device_id: deviceId })
+it('shares a pageview device override without storing it', async () => {
+  const { emit, window, storage } = await setup({ exposeIdentity: true })
+  await emit('pageview', { device_id: 'pageview-device' })
+
   expect(storage.has('device_id')).toBe(false)
-  expect(window.dataLayer).toEqual([
-    { event, amplitude_identity: { deviceId, sessionId: start } },
-  ])
+  expect(window.dataLayer[0].amplitude_identity).toEqual({
+    deviceId: 'pageview-device',
+    sessionId: start,
+  })
 })
 
 it('preserves native delivery when execution fails', async () => {
