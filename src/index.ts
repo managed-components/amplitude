@@ -25,15 +25,15 @@ const getDeviceId = (event: MCEvent) => {
 // https://github.com/managed-components/amplitude/issues/23
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
-  const sessionId = Number(client.get('session_id')) || Date.now()
+  const sessionId = client.get('session_id') || Date.now().toString()
 
   // https://managedcomponents.dev/specs/client/set/
   client.set(
     'session_id',
-    String(sessionId),
+    sessionId,
     sessionTimeout > 0 ? { expiry: sessionTimeout } : { scope: 'session' }
   )
-  return sessionId
+  return Number(sessionId)
 }
 
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
