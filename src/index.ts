@@ -1,6 +1,5 @@
 import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
 import UAParser from 'ua-parser-js'
-import { shareIdentity } from './identity'
 
 // Get the user ID stored in the client, if it does not exist, then do not set it.
 const getUserId = (event: MCEvent): string | null => {
@@ -124,13 +123,24 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const eventData = getEventData(event, true)
     sendEvent(eventData, isEUEndpoint)
 
+    // https://github.com/managed-components/amplitude/issues/20
     if (settings.dataLayerIdentity) {
-      shareIdentity(
-        event.client,
-        settings.dataLayerEventName || 'amplitude_identity_ready',
-        eventData.device_id,
-        Number(eventData.session_id)
-      )
+      const message = JSON.stringify({
+        event: settings.dataLayerEventName || 'amplitude_identity_ready',
+        amplitude_identity: {
+          deviceId: eventData.device_id,
+          sessionId: Number(eventData.session_id),
+        },
+      })
+
+      try {
+        event.client.execute(`
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push(${message});
+        `)
+      } catch {
+        console.warn('Amplitude could not share the browser identity')
+      }
     }
   })
 
