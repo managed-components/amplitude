@@ -35,7 +35,6 @@ it.each([
     revenueType,
     productId: 'shirt',
     quantity: 2,
-    currency: 'USD',
     event_properties: data,
   })
 })

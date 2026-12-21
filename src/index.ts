@@ -97,44 +97,24 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  // https://github.com/managed-components/amplitude/issues/21
+  // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
+
   const ecomDataMap = (event: MCEvent) => {
     const { name } = event
     let { payload } = event
     payload = { ...payload, ...payload.ecommerce }
     delete payload.ecommerce
     payload.event_type = name
-    const eventData = getEventData(event, false, payload)
-
-    const refund = name === 'Order Refunded'
-    if (!refund && name !== 'Order Completed') return eventData
-
-    // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-    const revenue = payload.revenue ?? payload.total ?? payload.value
-    if (!Number.isFinite(revenue)) return eventData
-
-    eventData.revenue = refund ? -Math.abs(revenue) : revenue
-    eventData.revenueType = refund ? 'Refund' : 'Purchase'
-
-    const { currency, products } = payload
-    if (typeof currency === 'string' && /^[a-z]{3}$/i.test(currency)) {
-      eventData.currency = currency.toUpperCase()
-    }
-    let { productId, quantity } = payload
-    if (Array.isArray(products) && products.length) {
-      productId = products
-        .map(p => p?.product_id)
-        .filter(Boolean)
+    if (payload.products?.length) {
+      payload.productId = payload.products
+        .map((product: any) => product.product_id)
         .join()
-      if (products.every(p => Number.isSafeInteger(p?.quantity))) {
-        quantity ??= products.reduce((sum, p) => sum + p.quantity, 0)
-      }
+      payload.quantity ??= payload.products.reduce(
+        (sum: any, product: any) => sum + parseInt(product.quantity, 10),
+        0
+      )
     }
-    if (typeof productId === 'string' && productId) {
-      eventData.productId = productId
-    }
-    if (Number.isSafeInteger(quantity)) eventData.quantity = quantity
-    return eventData
+    return payload
   }
 
   manager.addEventListener('pageview', async event => {
@@ -151,7 +131,21 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   manager.addEventListener('ecommerce', async event => {
     const isEUEndpoint = !!event.payload.eu_data
-    const eventData = ecomDataMap(event)
+    const ecomPayload = ecomDataMap(event)
+    const eventData = getEventData(event, false, ecomPayload)
+
+    // https://github.com/managed-components/amplitude/issues/21
+    const refund = event.name === 'Order Refunded'
+    const order = refund || event.name === 'Order Completed'
+    const revenue =
+      ecomPayload.revenue ?? ecomPayload.total ?? ecomPayload.value
+    if (order && Number.isFinite(revenue)) {
+      eventData.revenue = refund ? -Math.abs(revenue) : revenue
+      eventData.revenueType = refund ? 'Refund' : 'Purchase'
+      if (ecomPayload.productId) eventData.productId = ecomPayload.productId
+      if (ecomPayload.quantity) eventData.quantity = ecomPayload.quantity
+    }
+
     sendEvent(eventData, isEUEndpoint)
   })
 
