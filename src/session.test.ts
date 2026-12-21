@@ -44,9 +44,9 @@ describe('Session inactivity', () => {
       await emit('event', { event_type: 'return' })
 
       expect(events.map(event => event.session_id)).toEqual([start, start])
-      expect(set.mock.calls.filter(([key]) => key === 'session_id')).toEqual([
-        ['session_id', String(start), { scope: 'session' }],
-      ])
+      const writes = set.mock.calls.filter(([key]) => key === 'session_id')
+      const session = ['session_id', String(start), { scope: 'session' }]
+      expect(writes).toEqual([session, session])
     }
   )
 })

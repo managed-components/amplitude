@@ -25,14 +25,14 @@ const getDeviceId = (event: MCEvent) => {
 // https://github.com/managed-components/amplitude/issues/23
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
-  const stored = Number(client.get('session_id'))
-  const sessionId = stored || Date.now()
-  if (sessionTimeout > 0) {
-    // https://managedcomponents.dev/specs/client/set/
-    client.set('session_id', String(sessionId), { expiry: sessionTimeout })
-  } else if (!stored) {
-    client.set('session_id', String(sessionId), { scope: 'session' })
-  }
+  const sessionId = Number(client.get('session_id')) || Date.now()
+
+  // https://managedcomponents.dev/specs/client/set/
+  client.set(
+    'session_id',
+    String(sessionId),
+    sessionTimeout > 0 ? { expiry: sessionTimeout } : { scope: 'session' }
+  )
   return sessionId
 }
 
