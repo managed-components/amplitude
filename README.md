@@ -6,7 +6,7 @@
 
 ## General Information
 
-This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api-quickstart/). It employs the Fetch API to send server-side requests to Amplitude’s endpoint. The MC assigns a User ID (UUID), Session ID (timestamp at the beginning of a session), and Event ID (counter) to every visitor. It uses the KV storage to save these.
+This Managed Component sends events through [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2). It stores a device ID and a session start timestamp in client storage. Applications can supply a user ID for known users.
 
 ---
 
@@ -20,9 +20,9 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 `eu_data` For EU data residency, the project must first be set up inside [Amplitude EU](https://analytics.eu.amplitude.com/signup). Toggle on this field to change the standard endpoint with the EU residency endpoint: `https://api.eu.amplitude.com/2/httpapi`.
 
-#### Minimun Id Length `Integer`, _optional_
+#### Minimum ID length `integer` _optional_
 
-`min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
+`min_id_length` overrides the [HTTP V2 minimum for user and device IDs](https://amplitude.com/docs/apis/analytics/http-v2#device-ids-and-user-ids-minimum-length). The default is five characters. Use the same minimum in any Browser SDK that shares these IDs.
 
 ## Fields Description
 
@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` identifies a known user. For ecommerce events the component uses the top-level `user_id` first and falls back to `ecommerce.user_id`. It omits `user_id` if neither is supplied.
+`user_id` identifies a known user. The first valid ID wins, starting with the top-level `user_id` and then `ecommerce.user_id`. The component sends the same string in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and `user_properties.id`. It converts safe integers to strings and omits both fields when neither ID is usable. Supply IDs with leading zeros or more than 15 digits as strings.
 
 ---
 
