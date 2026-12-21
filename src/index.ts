@@ -35,6 +35,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const sessionTimeout =
     Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 0
 
+  // https://github.com/managed-components/amplitude/issues/23
   const getSessionId = ({ client }: MCEvent) => {
     const id = Number(client.get('session_id'))
     const now = Date.now()
