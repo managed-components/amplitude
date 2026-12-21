@@ -51,7 +51,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload ? ecomPayload : event.payload
     // eventData builds the eventData object to be used in the request body
-    const userId = getUserId(event)
+    const userId = getUserId(event) ?? payload.user_id
     delete payload.eu_data
 
     const eventData = {
