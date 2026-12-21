@@ -10,11 +10,14 @@ it.each([
   ['Order Refunded', {}],
 ])('keeps %s data in event properties only (%j)', async (name, fields) => {
   const { emit, events } = await setup()
-  const ecommerce = { products, currency: 'USD', ...fields }
-  await emit('ecommerce', { ecommerce }, name)
+  const ecommerce = Object.freeze({ products, currency: 'USD', ...fields })
+  await emit('ecommerce', Object.freeze({ ecommerce, eu_data: true }), name)
 
   expect(events[0].event_type).toBe(name)
-  expect(events[0].event_properties).toMatchObject(ecommerce)
+  expect(events[0].event_properties).toEqual({
+    url: expect.any(String),
+    ...ecommerce,
+  })
   expect(events[0]).not.toHaveProperty('revenue')
   expect(events[0]).not.toHaveProperty('revenueType')
   expect(events[0]).not.toHaveProperty('productId')
@@ -32,7 +35,7 @@ it.each([
   ['Order Refunded', { revenue: -10 }, -10, 'Refund'],
 ])('reports %s revenue for %j', async (name, amount, revenue, revenueType) => {
   const { emit, events } = await setup()
-  const data = { products, currency: 'usd', ...amount }
+  const data = Object.freeze({ products, currency: 'usd', ...amount })
   await emit('ecommerce', data, name)
 
   expect(events[0]).toMatchObject({
@@ -52,6 +55,6 @@ it.each([
 it('preserves revenue on ordinary events', async () => {
   const { emit, events } = await setup()
   const event = { event_type: 'renewal', revenue: 10, revenueType: 'Recurring' }
-  await emit('event', event)
+  await emit('event', Object.freeze({ ...event, eu_data: true }))
   expect(events[0]).toMatchObject(event)
 })
