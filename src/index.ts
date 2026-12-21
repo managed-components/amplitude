@@ -1,5 +1,6 @@
 import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
 import UAParser from 'ua-parser-js'
+import { shareIdentity } from './identity'
 
 // Get the user ID stored in the client, if it does not exist, then do not set it.
 const getUserId = (event: MCEvent): string | null => {
@@ -10,12 +11,14 @@ const getUserId = (event: MCEvent): string | null => {
   return userId
 }
 
-// Get the device ID stored in the client, if it does not exist, make a random one, save it in the client, and return it.
-const getDeviceId = (event: MCEvent) => {
-  const { client } = event
-  let deviceId = event.payload.device_id || client.get('device_id')
-  if (!deviceId) {
-    deviceId = crypto.randomUUID()
+const getDeviceId = (
+  { client, payload }: MCEvent,
+  persistOverride: boolean
+) => {
+  const stored = client.get('device_id')
+  const supplied = payload.device_id && String(payload.device_id)
+  const deviceId = supplied || stored || crypto.randomUUID()
+  if (deviceId !== stored && (!supplied || persistOverride)) {
     client.set('device_id', deviceId, { scope: 'infinite' })
   }
   return deviceId
@@ -45,7 +48,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const getEventData = (
     event: MCEvent,
     pageview: boolean,
-    ecomPayload?: any
+    deviceId: string,
+    sessionId: string,
+    ecomPayload?: MCEvent['payload']
   ) => {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
@@ -65,12 +70,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: getSessionId(event),
+      session_id: exposeIdentity ? Number(sessionId) : sessionId,
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
       device_model: parsedUserAgent.device.model,
-      device_id: getDeviceId(event),
+      device_id: deviceId,
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
@@ -118,24 +123,52 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return payload
   }
 
-  manager.addEventListener('pageview', async event => {
-    const isEUEndpoint = !!event.payload.eu_data
-    const eventData = getEventData(event, true)
-    sendEvent(eventData, isEUEndpoint)
-  })
+  const exposeIdentity =
+    settings.exposeIdentity === true || settings.exposeIdentity === 'true'
+  const trackPageviews =
+    settings.trackPageviews !== false && settings.trackPageviews !== 'false'
+  const name = settings.identityEventName
+  const identityEventName =
+    typeof name === 'string' && name.trim()
+      ? name.trim()
+      : 'amplitude_identity_ready'
 
-  manager.addEventListener('event', async event => {
-    const isEUEndpoint = !!event.payload.eu_data
-    const eventData = getEventData(event, false)
-    sendEvent(eventData, isEUEndpoint)
-  })
+  const handleEvent = (type: string, event: MCEvent) => {
+    const pageview = type === 'pageview'
+    if (pageview && !trackPageviews && !exposeIdentity) return
 
-  manager.addEventListener('ecommerce', async event => {
-    const isEUEndpoint = !!event.payload.eu_data
-    const ecomPayload = ecomDataMap(event)
-    const eventData = getEventData(event, false, ecomPayload)
-    sendEvent(eventData, isEUEndpoint)
-  })
+    // Data layer compatibility mode may forward this component's own push.
+    if (
+      exposeIdentity &&
+      type === 'event' &&
+      event.payload.event_type === identityEventName
+    ) {
+      return
+    }
+
+    const previous =
+      exposeIdentity && !pageview && event.client.get('session_id')
+    const sessionId = getSessionId(event)
+    const deviceId = getDeviceId(event, exposeIdentity && pageview)
+    if (!pageview || trackPageviews) {
+      const isEUEndpoint = !!event.payload.eu_data
+      const ecommerce = type === 'ecommerce' ? ecomDataMap(event) : undefined
+      const data = getEventData(event, pageview, deviceId, sessionId, ecommerce)
+      sendEvent(data, isEUEndpoint)
+    }
+    if (exposeIdentity && (pageview || sessionId !== previous)) {
+      shareIdentity(
+        event.client,
+        identityEventName,
+        deviceId,
+        Number(sessionId)
+      )
+    }
+  }
+
+  for (const type of ['pageview', 'event', 'ecommerce']) {
+    manager.addEventListener(type, event => handleEvent(type, event))
+  }
 
   // sendEvent function is the main functions to send a server side request
   const sendEvent = async (eventData: any, isEUEndpoint: boolean) => {

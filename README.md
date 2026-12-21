@@ -6,7 +6,7 @@
 
 ## General Information
 
-This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api-quickstart/). It employs the Fetch API to send server-side requests to Amplitude’s endpoint. The MC assigns a User ID (UUID), Session ID (timestamp at the beginning of a session), and Event ID (counter) to every visitor. It uses the KV storage to save these.
+This Managed Component sends events through [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2). It stores a device ID and a session start timestamp in client storage. Applications can supply a user ID for known users.
 
 ---
 
@@ -15,6 +15,29 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 #### API Key `string` _required_
 
 `api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
+
+#### Browser identity sharing _optional_
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `exposeIdentity` | `false` | Push the resolved device and session IDs to `window.dataLayer` in the same response. Requires the optional `execute_unsafe_scripts` permission. |
+| `identityEventName` | `amplitude_identity_ready` | Name of the data layer event. Reserve this name for the handoff. The component ignores regular tracks with this name while sharing is enabled. |
+| `trackPageviews` | `true` | Send pageviews to Amplitude. Set to `false` with `exposeIdentity` enabled to initialize identity without sending a pageview. |
+
+Keep a `pageview` action on the first page load, including when `trackPageviews` is disabled. Apply the same consent rules to that action as to other analytics actions. Denying script execution leaves server-side event delivery enabled.
+
+For example, with `identityEventName` set to `analytics_ready`, the browser receives this message.
+
+```js
+{
+  event: 'analytics_ready',
+  amplitude_identity: { deviceId: 'example-device', sessionId: 1700000000000 }
+}
+```
+
+Initialize the browser SDK once with the first pair. Repeated pageviews with the same pair on the same document are suppressed. When the component starts a new session on that document, the message includes `amplitude_identity.sessionChanged: true` for the same device. Use the SDK's `setSessionId` for that change.
+
+The handoff requires a browser that processes the response. HTTP API callers must handle returned client state themselves.
 
 #### EU Data Residency `boolean` _optional_
 

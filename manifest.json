@@ -11,6 +11,10 @@
       "description": "Amplitude uses cookies to attribute sessions more accurately",
       "required": true
     },
+    "execute_unsafe_scripts": {
+      "description": "Share device and session IDs with the browser data layer when enabled",
+      "required": false
+    },
     "server_network_requests": {
       "description": "Amplitude uses serverside network requests to report session data",
       "required": true
