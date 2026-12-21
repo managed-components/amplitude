@@ -3,7 +3,7 @@ import { minute, setup, start } from './test-utils'
 
 it.each([
   [{}, 1],
-  [{ exposeIdentity: 'false', trackPageviews: 'true' }, 1],
+  [{ dataLayerIdentity: 'false', trackPageviews: 'true' }, 1],
   [{ trackPageviews: false }, 0],
 ])('keeps sharing off for %j', async (settings, count) => {
   const { emit, events, storage, window } = await setup(settings)
@@ -17,7 +17,7 @@ it.each([true, false])(
   'shares the first pair once with trackPageviews=%s',
   async trackPageviews => {
     const { emit, events, storage, window } = await setup({
-      exposeIdentity: 'true',
+      dataLayerIdentity: 'true',
       trackPageviews: String(trackPageviews),
     })
     await emit('pageview')
@@ -43,8 +43,8 @@ it.each([true, false])(
 
 it('shares a new session without another pageview and ignores forwarded pushes', async () => {
   const { emit, events, storage, window } = await setup({
-    exposeIdentity: true,
-    identityEventName: 'analytics_ready',
+    dataLayerIdentity: true,
+    dataLayerEventName: 'analytics_ready',
   })
   await emit('pageview')
   await emit('event', { event_type: 'analytics_ready' })
@@ -65,8 +65,8 @@ it('shares a new session without another pageview and ignores forwarded pushes',
 
 it.each([true, false])(
   'keeps device overrides event-specific with sharing=%s',
-  async exposeIdentity => {
-    const { emit, events, storage, window } = await setup({ exposeIdentity })
+  async dataLayerIdentity => {
+    const { emit, events, storage, window } = await setup({ dataLayerIdentity })
     storage.set('device_id', 'original')
     await emit('pageview')
     for (const device_id of ['other-device', '']) {
@@ -80,12 +80,12 @@ it.each([true, false])(
       'original',
     ])
     expect(storage.get('device_id')).toBe('original')
-    expect(window.dataLayer).toHaveLength(exposeIdentity ? 1 : 0)
+    expect(window.dataLayer).toHaveLength(dataLayerIdentity ? 1 : 0)
   }
 )
 
 it('shares a pageview device override without storing it', async () => {
-  const { emit, window, storage } = await setup({ exposeIdentity: true })
+  const { emit, window, storage } = await setup({ dataLayerIdentity: true })
   await emit('pageview', { device_id: 'pageview-device' })
 
   expect(storage.has('device_id')).toBe(false)
@@ -96,7 +96,7 @@ it('shares a pageview device override without storing it', async () => {
 })
 
 it('preserves native delivery when execution fails', async () => {
-  const { emit, events, client } = await setup({ exposeIdentity: true })
+  const { emit, events, client } = await setup({ dataLayerIdentity: true })
   client.execute = () => false
   await emit('pageview')
   client.execute = () => {
@@ -108,7 +108,7 @@ it('preserves native delivery when execution fails', async () => {
 
 it('replaces an invalid stored timestamp before sharing', async () => {
   const { emit, events, storage, window } = await setup({
-    exposeIdentity: true,
+    dataLayerIdentity: true,
   })
   storage.set('session_id', 'invalid')
   await emit('pageview')

@@ -16,17 +16,17 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 `api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
 
-#### Expose Identity `boolean` _optional_
+#### Data Layer Identity `boolean` _optional_
 
-`exposeIdentity` Pushes `amplitude_identity.deviceId` and `amplitude_identity.sessionId` to `window.dataLayer` on pageview and when a new session starts. Use these IDs to initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Repeated pairs on the same page are suppressed. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
+`dataLayerIdentity` Pushes `amplitude_identity.deviceId` and `amplitude_identity.sessionId` to `window.dataLayer` on pageview and when a new session starts. Use these IDs to initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Repeated pairs on the same page are suppressed. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
 
-#### Identity Event Name `string` _optional_
+#### Data Layer Event Name `string` _optional_
 
-`identityEventName` Sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
+`dataLayerEventName` Sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
 
 #### Track Pageviews `boolean` _optional_
 
-`trackPageviews` Sends pageviews to Amplitude by default (`true`). To share IDs without sending a pageview, keep the `pageview` action enabled, set `trackPageviews` to `false` and enable `exposeIdentity`.
+`trackPageviews` Sends pageviews to Amplitude by default (`true`). To share IDs without sending a pageview, keep the `pageview` action enabled, set `trackPageviews` to `false` and enable `dataLayerIdentity`.
 
 #### EU Data Residency `boolean` _optional_
 

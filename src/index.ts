@@ -55,7 +55,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
-    const identity = exposeIdentity && shareEventIdentity(event, pageview)
+    const identity = dataLayerIdentity && shareEventIdentity(event, pageview)
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -120,12 +120,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return payload
   }
 
-  const exposeIdentity =
-    settings.exposeIdentity === true || settings.exposeIdentity === 'true'
+  const dataLayerIdentity =
+    settings.dataLayerIdentity === true || settings.dataLayerIdentity === 'true'
   const trackPageviews =
     settings.trackPageviews !== false && settings.trackPageviews !== 'false'
-  const name = settings.identityEventName
-  const identityEventName =
+  const name = settings.dataLayerEventName
+  const dataLayerEventName =
     typeof name === 'string' && name.trim()
       ? name.trim()
       : 'amplitude_identity_ready'
@@ -144,7 +144,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       // A one-event override must not change the browser device on session rollover.
       const browserId = pageview ? deviceId : client.get('device_id')
       if (browserId)
-        shareIdentity(client, identityEventName, browserId, sessionId)
+        shareIdentity(client, dataLayerEventName, browserId, sessionId)
     }
     return { deviceId, sessionId }
   }
@@ -152,7 +152,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   manager.addEventListener('pageview', async event => {
     // https://github.com/managed-components/amplitude/issues/19
     if (!trackPageviews) {
-      if (exposeIdentity) shareEventIdentity(event, true)
+      if (dataLayerIdentity) shareEventIdentity(event, true)
       return
     }
 
@@ -163,7 +163,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   manager.addEventListener('event', async event => {
     // Data layer compatibility mode may forward this component's own push.
-    if (exposeIdentity && event.payload.event_type === identityEventName) return
+    if (dataLayerIdentity && event.payload.event_type === dataLayerEventName)
+      return
 
     const isEUEndpoint = !!event.payload.eu_data
     const eventData = getEventData(event, false)
