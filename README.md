@@ -16,30 +16,17 @@ This Managed Component sends events through [Amplitude HTTP V2](https://amplitud
 
 `api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
 
-#### Browser identity sharing _optional_
+#### Expose Identity `boolean` _optional_
 
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `exposeIdentity` | `false` | Push the resolved device and session IDs to `window.dataLayer` in the same response. Requires the optional `execute_unsafe_scripts` permission. |
-| `identityEventName` | `amplitude_identity_ready` | Name of the data layer event. Reserve this name for the handoff. The component ignores regular tracks with this name while sharing is enabled. |
-| `trackPageviews` | `true` | Send pageviews to Amplitude. Set to `false` with `exposeIdentity` enabled to initialize identity without sending a pageview. |
+`exposeIdentity` pushes the device and session IDs to `window.dataLayer` in the same response. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
 
-Keep a `pageview` action on the first page load, including when `trackPageviews` is disabled. Apply the same consent rules to that action as to other analytics actions. Denying script execution leaves server-side event delivery enabled.
+#### Identity Event Name `string` _optional_
 
-For example, with `identityEventName` set to `analytics_ready`, the browser receives this message.
+`identityEventName` sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
 
-```js
-{
-  event: 'analytics_ready',
-  amplitude_identity: { deviceId: 'example-device', sessionId: 1700000000000 }
-}
-```
+#### Track Pageviews `boolean` _optional_
 
-Initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) once. When the pair changes, compare both IDs and use `setDeviceId` and `setSessionId` for the values that changed. Repeated pairs on the same document are suppressed.
-
-A supplied `device_id` applies only to its event. Pageviews share the ID they use. A session that starts on another event shares the stored device ID.
-
-The handoff requires a browser that processes the response. HTTP API callers must handle returned client state themselves.
+`trackPageviews` sends pageviews to Amplitude by default (`true`). Set it to `false` with `exposeIdentity` enabled to share the IDs without sending a pageview.
 
 #### EU Data Residency `boolean` _optional_
 
@@ -76,6 +63,10 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 ##### Groups `object` _optional_
 
 `groups` To send the `groups` property, name your fields/event parameters with the prefix `“groups_”`. For example, in WebCM: `webcm.track('event', {name: 'signup', groups_company: 'My Company Name'})`. Since in WebCM all of the event properties are automatically directed to the tool (without the need for mapping configuration), the following code should end up adding `groups_company` to `groups`. It will omit the prefix from the property name, so it will send `company` as the key and `My Company` as the value.
+
+##### Device ID `string` _optional_
+
+`device_id` overrides the stored device ID for this event only. Without an override, the component reuses the stored ID or generates and stores a UUID.
 
 ##### User ID `string` _optional_
 
@@ -139,3 +130,18 @@ Will result in sending these Event Properties:
 - `$revenueType`: `Purchase`
 
 ---
+
+## Browser Identity Sharing
+
+Keep a `pageview` action on the first page load and apply the same consent rules as for other analytics actions. With `exposeIdentity` enabled, the browser receives a message like this one.
+
+```json
+{
+  "event": "amplitude_identity_ready",
+  "amplitude_identity": { "deviceId": "example-device", "sessionId": 1700000000000 }
+}
+```
+
+Pageviews share the device ID they use. If another event starts a new session, the component shares the stored device ID when available. Repeated pairs on the same document are suppressed.
+
+Initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) once. When the pair changes, compare both IDs and call `setDeviceId` or `setSessionId` for each changed value. HTTP API callers must handle returned client state themselves.
