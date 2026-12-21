@@ -44,6 +44,10 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 `event_properties` All Properties are by default sent as `event_properties`. This is true with the exception of properties that begin with `user_` or `groups_` prefixes.
 
+##### Insert ID `string` _optional_
+
+`insert_id` identifies an event for [deduplication](https://amplitude.com/docs/apis/analytics/http-v2#event-deduplication). If omitted, the component uses the string `order_id` only for [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed) events with a numeric amount. Give each refund a distinct `insert_id`.
+
 ##### User Properties `object` _optional_
 
 `user_properties` To send `user_properties`, name your fields/event parameters with the prefix `"user_"`. For example, in WebCM: `webcm.track('event', { name: 'signup', user_name: 'My Name' })`. Since in WebCM, all event properties are automatically directed to the tool without the need for mapping configuration, the following code should add `user_name` to `user_properties`. It will omit the prefix from the property name, so it will send `name` as the key and `My Name` as the value.
@@ -65,8 +69,6 @@ For ecommerce, only `Order Completed` and `Order Refunded` with a numeric amount
 The component prefers `revenue`, including zero. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) and [Segment Ecommerce V2](https://www.twilio.com/docs/segment/connections/spec/ecommerce/v2#order-completed) define it as revenue excluding shipping and tax. If omitted, the component falls back to `total` (which can include shipping and tax), then `value`. The original fields stay in `event_properties`. Supply the actual amount refunded for a partial refund. Refunds use negative revenue.
 
 Use a three-letter ISO 4217 currency code. The component uppercases it, joins product IDs and sums whole quantities unless an explicit quantity is supplied. Product prices stay in `event_properties` so they cannot override the order amount.
-
-Following [Amplitude's checkout guide](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed), a completed order with a valid amount uses its string `order_id` as `insert_id` unless you provide one. Give each refund its own `insert_id` so partial refunds on the same order remain distinct.
 
 For example, this WebCM call reports a purchase of 25 USD.
 
