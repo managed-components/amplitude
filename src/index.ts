@@ -97,6 +97,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
+  // https://github.com/managed-components/amplitude/issues/21
   const getOrderFields = (payload: MCEvent['payload']) => {
     const refund = payload.event_type === 'Order Refunded'
     if (!refund && payload.event_type !== 'Order Completed') return {}
