@@ -25,20 +25,15 @@ const getDeviceId = (event: MCEvent) => {
 // https://github.com/managed-components/amplitude/issues/23
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
-  const sessionId = Number(client.get('session_id'))
-  const now = Date.now()
-  let active = Number.isSafeInteger(sessionId) && sessionId > 0
-
-  // https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work
-  if (sessionTimeout) {
-    const lastActivity = Number(client.get('last_activity') ?? sessionId)
-    active = active && now - lastActivity <= sessionTimeout
-    client.set('last_activity', String(now), { scope: 'session' })
+  const stored = Number(client.get('session_id'))
+  const sessionId = stored || Date.now()
+  if (sessionTimeout > 0) {
+    // https://managedcomponents.dev/specs/client/set/
+    client.set('session_id', String(sessionId), { expiry: sessionTimeout })
+  } else if (!stored) {
+    client.set('session_id', String(sessionId), { scope: 'session' })
   }
-
-  if (active) return sessionId
-  client.set('session_id', String(now), { scope: 'session' })
-  return now
+  return sessionId
 }
 
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
@@ -50,10 +45,7 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
-  const value = settings.sessionTimeout
-  const timeout = typeof value === 'string' ? Number(value) : value
-  const sessionTimeout =
-    Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 0
+  const sessionTimeout = parseInt(settings.sessionTimeout, 10)
 
   const getEventData = (
     event: MCEvent,

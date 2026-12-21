@@ -26,7 +26,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Session Timeout `Integer`, _optional_
 
-`sessionTimeout` Sets the inactivity limit in milliseconds. Use `1800000` to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). The first event after the limit is exceeded starts a new [session](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) on the same device. If omitted, non-positive or invalid, the session lasts until client storage clears it.
+`sessionTimeout` Sets the inactivity limit in milliseconds. Use `1800000` to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Each event refreshes the [session ID](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) expiry. Omit this setting or use zero to keep the default session scope.
 
 ## Fields Description
 

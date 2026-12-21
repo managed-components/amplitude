@@ -2,73 +2,51 @@ import { describe, expect, it, vi } from 'vitest'
 import { setup, start, minute } from './test-utils'
 
 describe('Session inactivity', () => {
-  it('refreshes activity across event types and rotates only after an idle gap', async () => {
-    const { emit, events, storage } = await setup({ sessionTimeout: '1800000' })
+  it('refreshes the same session on pageviews, tracks and ecommerce events', async () => {
+    const { emit, events, client } = await setup({ sessionTimeout: '1800000' })
+    const set = vi.spyOn(client, 'set')
     await emit('pageview')
     vi.setSystemTime(start + 20 * minute)
     await emit('event', { event_type: 'signup' })
     vi.setSystemTime(start + 40 * minute)
     await emit('ecommerce', { products: [] }, 'Checkout Started')
-    vi.setSystemTime(start + 71 * minute)
-    await emit('pageview')
 
-    expect(events.map(event => event.session_id)).toEqual([
-      start,
-      start,
-      start,
-      start + 71 * minute,
-    ])
-    expect(storage.get('session_id')).toBe(String(start + 71 * minute))
-    expect(new Set(events.map(event => event.device_id)).size).toBe(1)
+    const writes = set.mock.calls.filter(([key]) => key === 'session_id')
+    const session = ['session_id', String(start), { expiry: 30 * minute }]
+    expect(writes).toEqual([session, session, session])
+    expect(events.map(event => event.session_id)).toEqual([start, start, start])
   })
 
-  it('respects a custom timeout boundary and replaces a missing key', async () => {
+  it('starts a new session on the same device when storage expires the ID', async () => {
     const sessionTimeout = 5 * minute
-    const { emit, events, storage } = await setup({ sessionTimeout })
+    const { emit, events, client, storage } = await setup({ sessionTimeout })
+    const set = vi.spyOn(client, 'set')
     await emit('pageview')
-    vi.setSystemTime(start + sessionTimeout)
-    await emit('pageview')
-    const renewed = start + 2 * sessionTimeout + 1
+    const renewed = start + sessionTimeout + 1
     vi.setSystemTime(renewed)
-    await emit('pageview')
     storage.delete('session_id')
-    vi.setSystemTime(renewed + 1)
     await emit('pageview')
-    expect(events.map(event => event.session_id)).toEqual([
-      start,
-      start,
-      renewed,
-      renewed + 1,
-    ])
-  })
 
-  it('uses the existing start as the first activity if the timeout is newly enabled', async () => {
-    const { emit, events, storage } = await setup({
-      sessionTimeout: 30 * minute,
+    expect(events[1].device_id).toBe(events[0].device_id)
+    expect(events[1].session_id).toBe(renewed)
+    expect(set).toHaveBeenCalledWith('session_id', String(renewed), {
+      expiry: sessionTimeout,
     })
-    storage.set('session_id', String(start - 31 * minute))
-    await emit('event', { event_type: 'return' })
-    expect(events[0].session_id).toBe(start)
   })
 
   it.each([undefined, 0, -1, true, 'invalid'])(
-    'keeps the stored ID with timeout %s',
+    'keeps session scope with timeout %s',
     async sessionTimeout => {
-      const { emit, storage, events } = await setup({ sessionTimeout })
+      const { emit, client, events } = await setup({ sessionTimeout })
+      const set = vi.spyOn(client, 'set')
       await emit('pageview')
       vi.setSystemTime(start + 14 * 60 * minute)
       await emit('event', { event_type: 'return' })
-      expect(events[1].session_id).toBe(events[0].session_id)
-      expect(events[0].session_id).toBe(start)
-      expect(storage.has('last_activity')).toBe(false)
+
+      expect(events.map(event => event.session_id)).toEqual([start, start])
+      expect(set.mock.calls.filter(([key]) => key === 'session_id')).toEqual([
+        ['session_id', String(start), { scope: 'session' }],
+      ])
     }
   )
-
-  it('replaces an invalid stored session timestamp', async () => {
-    const { emit, events, storage } = await setup()
-    storage.set('session_id', 'invalid')
-    await emit('pageview')
-    expect(events[0].session_id).toBe(start)
-    expect(storage.get('session_id')).toBe(String(start))
-  })
 })
