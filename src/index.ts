@@ -134,6 +134,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const handleEvent = (event: MCEvent) => {
     const { type } = event
     const pageview = type === 'pageview'
+    // https://github.com/managed-components/amplitude/issues/19
     if (pageview && !trackPageviews && !exposeIdentity) return
 
     // Data layer compatibility mode may forward this component's own push.

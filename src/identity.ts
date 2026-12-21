@@ -1,5 +1,6 @@
 import type { Client } from '@managed-components/types'
 
+// https://github.com/managed-components/amplitude/issues/20
 export function shareIdentity(
   client: Client,
   event: string,
