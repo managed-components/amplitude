@@ -64,13 +64,20 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-For ecommerce, only `Order Completed` and `Order Refunded` with a numeric amount report revenue. Funnel events such as `Checkout Started` and orders without an amount keep their amounts and products in `event_properties`. The component sends [HTTP V2 revenue fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) together so a product ID or revenue type never appears on its own.
+Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-The component prefers `revenue`, including zero. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) and [Segment Ecommerce V2](https://www.twilio.com/docs/segment/connections/spec/ecommerce/v2#order-completed) define it as revenue excluding shipping and tax. If omitted, the component falls back to `total` (which can include shipping and tax), then `value`. The original fields stay in `event_properties`. Supply the actual amount refunded for a partial refund. Refunds use negative revenue.
+This MC reports revenue only for the following ecommerce events with a numeric amount.
 
-Use a three-letter ISO 4217 currency code. The component uppercases it, joins product IDs and sums whole quantities unless an explicit quantity is supplied. Product prices stay in `event_properties` so they cannot override the order amount.
+1. Order Completed
+2. Order Refunded
 
-For example, this WebCM call reports a purchase of 25 USD.
+Set `name` to the exact event name. Refunds report negative revenue. Other events, such as `Checkout Started`, keep amounts in `event_properties` without reporting revenue.
+
+1. The MC uses `revenue` (including zero), then `total`, then `value`. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) and [Segment](https://www.twilio.com/docs/segment/connections/spec/ecommerce/v2#order-completed) define `revenue` excluding shipping and tax.
+2. `products` - an array of products and their details
+3. `currency` - a three-letter currency code, sent in uppercase
+
+So for example, in WebCM the following snippet:
 
 ```javascript
 webcm.track('ecommerce', {
@@ -80,7 +87,6 @@ webcm.track('ecommerce', {
   revenue: 25.0,
   shipping: 3,
   tax: 2,
-  discount: 5,
   coupon: 'winter-sale',
   currency: 'USD',
   products: [
@@ -104,17 +110,13 @@ webcm.track('ecommerce', {
 })
 ```
 
-The resulting HTTP V2 event includes the following top-level fields.
+The resulting [HTTP V2 event](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) includes these top-level fields.
 
-```json
-{
-  "insert_id": "1234",
-  "productId": "1111product,2222product",
-  "quantity": 4,
-  "revenue": 25,
-  "revenueType": "Purchase",
-  "currency": "USD"
-}
-```
+- `insert_id`: `1234`
+- `productId`: `1111product,2222product`
+- `quantity`: `4`
+- `revenue`: `25.0`
+- `revenueType`: `Purchase`
+- `currency`: `USD`
 
 ---
