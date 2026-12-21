@@ -10,7 +10,7 @@ export function shareIdentity(
   const message = JSON.stringify({
     event,
     amplitude_identity: { deviceId, sessionId },
-  }).replace(/</g, '\\u003c')
+  })
 
   try {
     client.execute(`;
