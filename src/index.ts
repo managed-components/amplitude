@@ -74,7 +74,15 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
-      ...getTransactionFields(event, ecomPayload),
+      ...(ecomPayload
+        ? getOrderFields(payload)
+        : {
+            ...(payload.revenue && { revenue: payload.revenue }),
+            ...(payload.revenueType && { revenueType: payload.revenueType }),
+            ...(payload.productId && { productId: payload.productId }),
+            ...(payload.quantity && { quantity: payload.quantity }),
+          }),
+      ...(payload.insert_id && { insert_id: payload.insert_id }),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -89,62 +97,42 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  const getTransactionFields = (
-    event: MCEvent,
-    ecommerce?: MCEvent['payload']
-  ) => {
-    const payload = ecommerce ?? event.payload
-    const purchase = ecommerce && event.name === 'Order Completed'
-    const refund = ecommerce && event.name === 'Order Refunded'
+  const getOrderFields = (payload: MCEvent['payload']) => {
+    const refund = payload.event_type === 'Order Refunded'
+    if (!refund && payload.event_type !== 'Order Completed') return {}
 
-    // Refunds may share an order ID with the purchase and other partial refunds.
-    // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed
-    const insertId = payload.insert_id || (purchase && payload.order_id)
-    const id =
-      (typeof insertId === 'string' && insertId) ||
-      Number.isSafeInteger(insertId)
-        ? { insert_id: String(insertId) }
-        : {}
-    if (ecommerce && !purchase && !refund) return id
-
-    // HTTP V2 requires an amount with productId or revenueType. Sending price
-    // and quantity together would override the explicit revenue.
+    // HTTP V2 requires an amount with productId or revenueType.
     // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-    const amount = ecommerce
-      ? payload.revenue ?? payload.total ?? payload.value
-      : payload.revenue
-    if (!Number.isFinite(amount)) return id
+    const amount = payload.revenue ?? payload.total ?? payload.value
+    if (!Number.isFinite(amount)) return {}
 
-    const revenueType = purchase
-      ? 'Purchase'
-      : refund
-      ? 'Refund'
-      : payload.revenueType
-    const currency =
-      typeof payload.currency === 'string' && payload.currency.toUpperCase()
-    const products: { product_id?: string; quantity?: number }[] =
-      ecommerce && Array.isArray(payload.products) ? payload.products : []
-    const productId = products.length
-      ? products
-          .map(product => product?.product_id)
-          .filter(Boolean)
-          .join()
-      : payload.productId
-    const quantities = products.map(product => product?.quantity)
-    const quantity =
-      payload.quantity ??
-      (quantities.length &&
-      quantities.every((units): units is number => Number.isSafeInteger(units))
-        ? quantities.reduce((sum, units) => sum + units, 0)
-        : undefined)
+    const { products, currency, order_id } = payload
+    let { productId, quantity } = payload
+    if (Array.isArray(products) && products.length) {
+      productId = products
+        .map(p => p?.product_id)
+        .filter(Boolean)
+        .join()
+      if (
+        quantity == null &&
+        products.every(p => Number.isSafeInteger(p?.quantity))
+      ) {
+        quantity = products.reduce((sum, p) => sum + p.quantity, 0)
+      }
+    }
 
     return {
-      ...id,
       revenue: refund ? -Math.abs(amount) : amount,
-      ...(typeof revenueType === 'string' && revenueType && { revenueType }),
-      ...(currency && /^[A-Z]{3}$/.test(currency) && { currency }),
+      revenueType: refund ? 'Refund' : 'Purchase',
+      ...(typeof currency === 'string' &&
+        /^[a-z]{3}$/i.test(currency) && { currency: currency.toUpperCase() }),
       ...(typeof productId === 'string' && productId && { productId }),
       ...(Number.isSafeInteger(quantity) && { quantity }),
+      // Reserve the order ID for the sale. Refunds need distinct IDs.
+      // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed
+      ...(!refund &&
+        typeof order_id === 'string' &&
+        order_id && { insert_id: order_id }),
     }
   }
 

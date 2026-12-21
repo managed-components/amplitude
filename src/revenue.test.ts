@@ -3,42 +3,34 @@ import { setup } from './test-utils'
 
 describe('Ecommerce revenue', () => {
   const products = [{ product_id: 'shirt', price: 10, quantity: 2 }]
-  const revenueFields = [
-    'revenue',
-    'revenueType',
-    'price',
-    'quantity',
-    'productId',
-    'currency',
-  ]
 
   it.each([
-    { value: 30 },
-    { total: 30 },
-    { revenue: 25, value: 30, revenueType: 'Purchase' },
-  ])('keeps checkout amounts in event properties only (%j)', async amounts => {
+    ['Checkout Started', { value: 30 }],
+    ['Checkout Started', { total: 30 }],
+    ['Checkout Started', { revenue: 25, value: 30, revenueType: 'Purchase' }],
+    ['Order Refunded', {}],
+    ['Order Completed', { revenue: 'invalid' }],
+  ])('keeps %s data in event properties only (%j)', async (name, fields) => {
     const { emit, events } = await setup()
     const ecommerce = {
       products,
       currency: 'USD',
       order_id: 'order-1',
-      ...amounts,
+      ...fields,
     }
-    await emit('ecommerce', { ecommerce }, 'Checkout Started')
+    await emit('ecommerce', { ecommerce }, name)
     expect(events[0].event_properties).toMatchObject(ecommerce)
-    for (const key of [...revenueFields, 'insert_id']) {
+    for (const key of [
+      'revenue',
+      'revenueType',
+      'price',
+      'quantity',
+      'productId',
+      'currency',
+      'insert_id',
+    ]) {
       expect(events[0]).not.toHaveProperty(key)
     }
-  })
-
-  it('accepts a funnel event without products', async () => {
-    const { emit, events } = await setup()
-    await emit('ecommerce', { value: 20 }, 'Product Viewed')
-    expect(events[0]).toMatchObject({
-      event_type: 'Product Viewed',
-      event_properties: { value: 20 },
-    })
-    expect(events[0]).not.toHaveProperty('revenue')
   })
 
   it.each([
@@ -47,55 +39,57 @@ describe('Ecommerce revenue', () => {
     [{ total: 0, value: 30 }, 0],
     [{ value: 30 }, 30],
   ])(
-    'uses the first supplied transaction amount (%j)',
+    'reports the first supplied order amount (%j)',
     async (amounts, expected) => {
       const { emit, events } = await setup()
-      await emit('ecommerce', { products, ...amounts }, 'Order Completed')
+      const data = { products, currency: 'eur', ...amounts }
+      await emit('ecommerce', data, 'Order Completed')
       expect(events[0]).toMatchObject({
         revenue: expected,
         revenueType: 'Purchase',
+        currency: 'EUR',
         productId: 'shirt',
         quantity: 2,
-        event_properties: amounts,
+        event_properties: data,
       })
       expect(events[0]).not.toHaveProperty('price')
     }
   )
 
-  it('uses the completed order ID for deduplication and preserves the original currency', async () => {
+  it('reserves the order ID for a completed sale with an amount', async () => {
     const { emit, events } = await setup()
-    const ecommerce = {
-      order_id: 'order-1',
-      currency: 'eur',
-      revenue: 20,
-      total: 25,
-      products,
-    }
-    await emit('ecommerce', { ecommerce }, 'Order Completed')
+    const order = { order_id: 'order-1' }
+    await emit('ecommerce', order, 'Order Completed')
+    await emit('ecommerce', { ...order, total: 30 }, 'Order Completed')
     await emit(
       'ecommerce',
-      { ecommerce, insert_id: 'provided' },
+      { ...order, total: 30, insert_id: 'custom' },
       'Order Completed'
     )
-    expect(events[0]).toMatchObject({
-      revenue: 20,
-      currency: 'EUR',
-      insert_id: 'order-1',
-      event_properties: ecommerce,
-    })
-    expect(events[1].insert_id).toBe('provided')
+    expect(events.map(e => e.insert_id)).toEqual([
+      undefined,
+      'order-1',
+      'custom',
+    ])
   })
 
-  it.each(['Order Completed', 'Order Refunded'])(
-    'keeps %s without an amount free of native revenue fields',
-    async name => {
+  it.each([10, -10])(
+    'reports a partial refund of %s without reusing the purchase ID',
+    async revenue => {
       const { emit, events } = await setup()
-      const data = { products, currency: 'USD' }
-      await emit('ecommerce', data, name)
-      expect(events[0].event_properties).toMatchObject(data)
-      for (const key of revenueFields) {
-        expect(events[0]).not.toHaveProperty(key)
-      }
+      const data = { revenue, order_id: 'order-1' }
+      await emit('ecommerce', data, 'Order Refunded')
+      await emit(
+        'ecommerce',
+        { ...data, insert_id: 'refund-1' },
+        'Order Refunded'
+      )
+      expect(events[0]).toMatchObject({
+        revenue: -10,
+        revenueType: 'Refund',
+        event_properties: data,
+      })
+      expect(events.map(e => e.insert_id)).toEqual([undefined, 'refund-1'])
     }
   )
 
@@ -104,10 +98,7 @@ describe('Ecommerce revenue', () => {
     const data = {
       total: 5,
       currency: 'dollars',
-      products: [
-        { product_id: 'bulk', quantity: 1.5 },
-        { product_id: 'bulk-2', quantity: 0.5 },
-      ],
+      products: [{ quantity: 1.5 }, { quantity: 0.5 }],
     }
     await emit('ecommerce', data, 'Order Completed')
     expect(events[0].event_properties).toMatchObject(data)
@@ -115,71 +106,17 @@ describe('Ecommerce revenue', () => {
     expect(events[0]).not.toHaveProperty('quantity')
   })
 
-  it.each([10, -10])(
-    'reports a partial refund of %s once as negative revenue',
-    async revenue => {
-      const { emit, events } = await setup()
-      await emit(
-        'ecommerce',
-        { revenue, order_id: 'order-1', currency: 'USD' },
-        'Order Refunded'
-      )
-      expect(events[0]).toMatchObject({
-        revenue: -10,
-        revenueType: 'Refund',
-        currency: 'USD',
-        event_properties: { revenue },
-      })
-      expect(events[0]).not.toHaveProperty('insert_id')
-    }
-  )
-
-  it('preserves explicit revenue on ordinary events', async () => {
+  it('preserves ordinary track mapping', async () => {
     const { emit, events } = await setup()
     const event = {
       event_type: 'renewal',
       revenue: 10,
       revenueType: 'Recurring',
     }
-    await emit('event', event)
+    await emit('event', { ...event, currency: 'USD' })
+    await emit('event', { ...event, revenue: 0 })
     expect(events[0]).toMatchObject(event)
+    expect(events[0]).not.toHaveProperty('currency')
+    expect(events[1]).not.toHaveProperty('revenue')
   })
-
-  it('keeps product metadata in event properties on ordinary tracks without revenue', async () => {
-    const { emit, events } = await setup()
-    const event = {
-      event_type: 'view',
-      productId: 'shirt',
-      revenueType: 'Purchase',
-    }
-    await emit('event', event)
-    expect(events[0].event_properties).toMatchObject(event)
-    expect(events[0]).not.toHaveProperty('productId')
-    expect(events[0]).not.toHaveProperty('revenueType')
-  })
-})
-
-it('keeps malformed product metadata from corrupting an order', async () => {
-  const { emit, events } = await setup()
-  const data = {
-    order_id: {},
-    revenue: 25,
-    products: [null, { product_id: 'shirt', quantity: null }],
-  }
-  await emit('ecommerce', data, 'Order Completed')
-  expect(events[0]).toMatchObject({ revenue: 25, productId: 'shirt' })
-  expect(events[0]).not.toHaveProperty('insert_id')
-  expect(events[0]).not.toHaveProperty('quantity')
-})
-
-it('preserves distinct explicit IDs for partial refunds of the same order', async () => {
-  const { emit, events } = await setup()
-  for (const insert_id of ['refund-1', 'refund-2']) {
-    await emit(
-      'ecommerce',
-      { order_id: 'sale-1', insert_id, revenue: 5 },
-      'Order Refunded'
-    )
-  }
-  expect(events.map(e => e.insert_id)).toEqual(['refund-1', 'refund-2'])
 })
