@@ -74,6 +74,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
+      ...(payload.insert_id && {
+        insert_id: payload.insert_id,
+      }),
       ...(ecomPayload
         ? getOrderFields(payload)
         : {
@@ -82,7 +85,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
             ...(payload.productId && { productId: payload.productId }),
             ...(payload.quantity && { quantity: payload.quantity }),
           }),
-      ...(payload.insert_id && { insert_id: payload.insert_id }),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -107,7 +109,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const amount = payload.revenue ?? payload.total ?? payload.value
     if (!Number.isFinite(amount)) return {}
 
-    const { products, currency, order_id } = payload
+    const { products, currency } = payload
     let { productId, quantity } = payload
     if (Array.isArray(products) && products.length) {
       productId = products
@@ -129,11 +131,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         /^[a-z]{3}$/i.test(currency) && { currency: currency.toUpperCase() }),
       ...(typeof productId === 'string' && productId && { productId }),
       ...(Number.isSafeInteger(quantity) && { quantity }),
-      // Reserve the order ID for the sale. Refunds need distinct IDs.
-      // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed
-      ...(!refund &&
-        typeof order_id === 'string' &&
-        order_id && { insert_id: order_id }),
     }
   }
 

@@ -44,10 +44,6 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 `event_properties` All Properties are by default sent as `event_properties`. This is true with the exception of properties that begin with `user_` or `groups_` prefixes.
 
-##### Insert ID `string` _optional_
-
-`insert_id` Identifies an event for [deduplication](https://amplitude.com/docs/apis/analytics/http-v2#event-deduplication). If omitted, the component uses the string `order_id` only for [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed) events with a numeric amount. Give each refund a distinct `insert_id`.
-
 ##### User Properties `object` _optional_
 
 `user_properties` To send `user_properties`, name your fields/event parameters with the prefix `"user_"`. For example, in WebCM: `webcm.track('event', { name: 'signup', user_name: 'My Name' })`. Since in WebCM, all event properties are automatically directed to the tool without the need for mapping configuration, the following code should add `user_name` to `user_properties`. It will omit the prefix from the property name, so it will send `name` as the key and `My Name` as the value.
@@ -112,7 +108,6 @@ webcm.track('ecommerce', {
 
 The resulting [HTTP V2 event](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) includes these top-level fields.
 
-- `insert_id`: `1234`
 - `productId`: `1111product,2222product`
 - `quantity`: `4`
 - `revenue`: `25.0`
