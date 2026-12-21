@@ -55,7 +55,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
-    const identity = dataLayerIdentity && shareEventIdentity(event, pageview)
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -67,12 +66,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: identity ? identity.sessionId : getSessionId(event),
+      session_id: getSessionId(event),
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
       device_model: parsedUserAgent.device.model,
-      device_id: identity ? identity.deviceId : getDeviceId(event),
+      device_id: getDeviceId(event),
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
@@ -120,52 +119,26 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return payload
   }
 
-  const dataLayerIdentity =
-    settings.dataLayerIdentity === true || settings.dataLayerIdentity === 'true'
-  const trackPageviews =
-    settings.trackPageviews !== false && settings.trackPageviews !== 'false'
-  const name = settings.dataLayerEventName
-  const dataLayerEventName =
-    typeof name === 'string' && name.trim()
-      ? name.trim()
-      : 'amplitude_identity_ready'
-
-  const shareEventIdentity = (event: MCEvent, pageview: boolean) => {
-    const { client } = event
-    const previous = !pageview && client.get('session_id')
-    // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-    let sessionId = Number(getSessionId(event))
-    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
-      sessionId = Date.now()
-      client.set('session_id', String(sessionId), { scope: 'session' })
-    }
-    const deviceId = getDeviceId(event)
-    if (pageview || sessionId !== Number(previous)) {
-      // A one-event override must not change the browser device on session rollover.
-      const browserId = pageview ? deviceId : client.get('device_id')
-      if (browserId)
-        shareIdentity(client, dataLayerEventName, browserId, sessionId)
-    }
-    return { deviceId, sessionId }
-  }
-
   manager.addEventListener('pageview', async event => {
-    // https://github.com/managed-components/amplitude/issues/19
-    if (!trackPageviews) {
-      if (dataLayerIdentity) shareEventIdentity(event, true)
-      return
-    }
-
     const isEUEndpoint = !!event.payload.eu_data
     const eventData = getEventData(event, true)
     sendEvent(eventData, isEUEndpoint)
+
+    if (
+      settings.dataLayerIdentity === true ||
+      settings.dataLayerIdentity === 'true'
+    ) {
+      const name = settings.dataLayerEventName
+      shareIdentity(
+        event.client,
+        (typeof name === 'string' && name.trim()) || 'amplitude_identity_ready',
+        eventData.device_id,
+        Number(eventData.session_id)
+      )
+    }
   })
 
   manager.addEventListener('event', async event => {
-    // Data layer compatibility mode may forward this component's own push.
-    if (dataLayerIdentity && event.payload.event_type === dataLayerEventName)
-      return
-
     const isEUEndpoint = !!event.payload.eu_data
     const eventData = getEventData(event, false)
     sendEvent(eventData, isEUEndpoint)

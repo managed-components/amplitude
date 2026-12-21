@@ -1,88 +1,58 @@
-import { expect, it, vi } from 'vitest'
-import { minute, setup, start } from './test-utils'
+import { expect, it } from 'vitest'
+import { setup, start } from './test-utils'
 
-it.each([
-  [{}, 1],
-  [{ dataLayerIdentity: 'false', trackPageviews: 'true' }, 1],
-  [{ trackPageviews: false }, 0],
-])('keeps sharing off for %j', async (settings, count) => {
-  const { emit, events, storage, window } = await setup(settings)
-  await emit('pageview')
-  expect(events).toHaveLength(count)
-  expect(window.dataLayer).toHaveLength(0)
-  if (!count) expect(storage.size).toBe(0)
-})
-
-it.each([true, false])(
-  'shares the first pair once with trackPageviews=%s',
-  async trackPageviews => {
-    const { emit, events, storage, window } = await setup({
-      dataLayerIdentity: 'true',
-      trackPageviews: String(trackPageviews),
-    })
+it.each([{}, { dataLayerIdentity: 'false' }])(
+  'keeps sharing off for %j',
+  async settings => {
+    const { emit, events, window } = await setup(settings)
     await emit('pageview')
-    expect(events).toHaveLength(trackPageviews ? 1 : 0)
-    if (!trackPageviews) expect(storage.has('event_id')).toBe(false)
-    window.dataLayer.push({ event: 'unrelated' })
-    await emit('pageview')
-    await emit('event', { event_type: 'signup' })
-    const deviceId = storage.get('device_id')
-    expect(deviceId).toBeTruthy()
-    expect(window.dataLayer).toEqual([
-      {
-        event: 'amplitude_identity_ready',
-        amplitude_identity: { deviceId, sessionId: start },
-      },
-      { event: 'unrelated' },
-    ])
-    for (const event of events) {
-      expect(event).toMatchObject({ device_id: deviceId, session_id: start })
-    }
+    expect(events).toHaveLength(1)
+    expect(window.dataLayer).toHaveLength(0)
   }
 )
 
-it('shares a new session without another pageview and ignores forwarded pushes', async () => {
-  const { emit, events, storage, window } = await setup({
+it('shares the first pageview IDs once on the same page', async () => {
+  const { emit, events, window } = await setup({ dataLayerIdentity: 'true' })
+  await emit('pageview')
+  expect(events).toHaveLength(1)
+  expect(events[0].device_id).toBeTruthy()
+  expect(Number(events[0].session_id)).toBe(start)
+  expect(window.dataLayer).toEqual([
+    {
+      event: 'amplitude_identity_ready',
+      amplitude_identity: { deviceId: events[0].device_id, sessionId: start },
+    },
+  ])
+  await emit('pageview')
+  expect(events).toHaveLength(2)
+  expect(window.dataLayer).toHaveLength(1)
+})
+
+it('shares a returning device and its new session under the configured name', async () => {
+  const { emit, storage, window } = await setup({
     dataLayerIdentity: true,
     dataLayerEventName: 'analytics_ready',
   })
+  storage.set('device_id', 'returning-device')
   await emit('pageview')
-  await emit('event', { event_type: 'analytics_ready' })
-  storage.delete('session_id')
-  vi.setSystemTime(start + minute)
-  await emit('event', { event_type: 'resume', device_id: 'event-only' })
-  expect(events[1].device_id).toBe('event-only')
-  expect(events.map(e => e.event_type)).toEqual(['pageview', 'resume'])
-  expect(window.dataLayer).toHaveLength(2)
-  expect(window.dataLayer[1]).toEqual({
-    event: 'analytics_ready',
-    amplitude_identity: {
-      deviceId: events[0].device_id,
-      sessionId: start + minute,
+  expect(window.dataLayer).toEqual([
+    {
+      event: 'analytics_ready',
+      amplitude_identity: { deviceId: 'returning-device', sessionId: start },
     },
-  })
+  ])
 })
 
-it.each([true, false])(
-  'keeps device overrides event-specific with sharing=%s',
-  async dataLayerIdentity => {
-    const { emit, events, storage, window } = await setup({ dataLayerIdentity })
-    storage.set('device_id', 'original')
-    await emit('pageview')
-    for (const device_id of ['other-device', '']) {
-      await emit('event', { event_type: 'visit', device_id })
-    }
-    await emit('pageview')
-    expect(events.map(e => e.device_id)).toEqual([
-      'original',
-      'other-device',
-      'original',
-      'original',
-    ])
-    expect(storage.get('device_id')).toBe('original')
-    expect(window.dataLayer).toHaveLength(dataLayerIdentity ? 1 : 0)
-  }
-)
+it('sends regular and ecommerce events without sharing IDs', async () => {
+  const { emit, events, window } = await setup({ dataLayerIdentity: true })
+  await emit('event', { event_type: 'amplitude_identity_ready' })
+  await emit('ecommerce', { products: [] }, 'Checkout Started')
+  expect(events.map(event => event.event_type)).toEqual([
+    'amplitude_identity_ready',
+    'Checkout Started',
+  ])
+  expect(window.dataLayer).toHaveLength(0)
+})
 
 it('shares a pageview device override without storing it', async () => {
   const { emit, window, storage } = await setup({ dataLayerIdentity: true })
@@ -104,16 +74,4 @@ it('preserves native delivery when execution fails', async () => {
   }
   await emit('pageview')
   expect(events).toHaveLength(2)
-})
-
-it('replaces an invalid stored timestamp before sharing', async () => {
-  const { emit, events, storage, window } = await setup({
-    dataLayerIdentity: true,
-  })
-  storage.set('session_id', 'invalid')
-  await emit('pageview')
-  expect(events[0].session_id).toBe(start)
-  expect(window.dataLayer[0].amplitude_identity).toMatchObject({
-    sessionId: start,
-  })
 })
