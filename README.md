@@ -64,12 +64,12 @@ Amplitude allows sending the following types of ecommerce properties: `price`, `
 
 This MC reports revenue only for the following ecommerce events with a numeric amount.
 
-1. Order Completed
+1. [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed)
 2. Order Refunded
 
 Set `name` to the exact event name. Refunds report negative revenue. Other events, such as `Checkout Started`, keep amounts in `event_properties` without reporting revenue.
 
-1. The MC uses `revenue` (including zero), then `total`, then `value`. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) and [Segment](https://www.twilio.com/docs/segment/connections/spec/ecommerce/v2#order-completed) define `revenue` excluding shipping and tax.
+1. The MC uses `revenue` (including zero), then `total`, then `value`. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) excludes shipping and tax from `revenue`. [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase) excludes them from the `purchase` event’s `value`.
 2. `products` - an array of products and their details
 3. `currency` - a three-letter currency code, sent in uppercase
 
