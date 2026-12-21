@@ -22,20 +22,23 @@ describe('Session inactivity', () => {
     expect(new Set(events.map(event => event.device_id)).size).toBe(1)
   })
 
-  it('keeps the session at the exact boundary and replaces a missing key', async () => {
-    const { emit, events, storage } = await setup({
-      sessionTimeout: 30 * minute,
-    })
+  it('respects a custom timeout boundary and replaces a missing key', async () => {
+    const sessionTimeout = 5 * minute
+    const { emit, events, storage } = await setup({ sessionTimeout })
     await emit('pageview')
-    vi.setSystemTime(start + 30 * minute)
+    vi.setSystemTime(start + sessionTimeout)
+    await emit('pageview')
+    const renewed = start + 2 * sessionTimeout + 1
+    vi.setSystemTime(renewed)
     await emit('pageview')
     storage.delete('session_id')
-    vi.setSystemTime(start + 31 * minute)
+    vi.setSystemTime(renewed + 1)
     await emit('pageview')
     expect(events.map(event => event.session_id)).toEqual([
       start,
       start,
-      start + 31 * minute,
+      renewed,
+      renewed + 1,
     ])
   })
 

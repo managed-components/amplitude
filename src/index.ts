@@ -21,6 +21,26 @@ const getDeviceId = (event: MCEvent) => {
   return deviceId
 }
 
+// Get the stored session ID or start a new session if it is missing or expired.
+// https://github.com/managed-components/amplitude/issues/23
+const getSessionId = (event: MCEvent, sessionTimeout: number) => {
+  const { client } = event
+  const sessionId = Number(client.get('session_id'))
+  const now = Date.now()
+  let active = Number.isSafeInteger(sessionId) && sessionId > 0
+
+  // https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work
+  if (sessionTimeout) {
+    const lastActivity = Number(client.get('last_activity') ?? sessionId)
+    active = active && now - lastActivity <= sessionTimeout
+    client.set('last_activity', String(now), { scope: 'session' })
+  }
+
+  if (active) return sessionId
+  client.set('session_id', String(now), { scope: 'session' })
+  return now
+}
+
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
 const getEventId = (event: MCEvent) => {
   const { client } = event
@@ -34,28 +54,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const timeout = typeof value === 'string' ? Number(value) : value
   const sessionTimeout =
     Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 0
-
-  // https://github.com/managed-components/amplitude/issues/23
-  const getSessionId = ({ client }: MCEvent) => {
-    const id = Number(client.get('session_id'))
-    const now = Date.now()
-    const lastActivity = sessionTimeout
-      ? Number(client.get('last_activity') ?? id)
-      : id
-    if (sessionTimeout) {
-      client.set('last_activity', String(now), { scope: 'session' })
-    }
-    // https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work
-    if (
-      Number.isSafeInteger(id) &&
-      id > 0 &&
-      (!sessionTimeout || now - lastActivity <= sessionTimeout)
-    ) {
-      return id
-    }
-    client.set('session_id', String(now), { scope: 'session' })
-    return now
-  }
 
   const getEventData = (
     event: MCEvent,
@@ -80,7 +78,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: getSessionId(event),
+      session_id: getSessionId(event, sessionTimeout),
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
