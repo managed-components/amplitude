@@ -13,10 +13,12 @@ it.each([
   const ecommerce = { products, ...fields }
   await emit('ecommerce', { ecommerce }, name)
 
+  expect(events[0].event_type).toBe(name)
   expect(events[0].event_properties).toMatchObject(ecommerce)
   expect(events[0]).not.toHaveProperty('revenue')
   expect(events[0]).not.toHaveProperty('revenueType')
   expect(events[0]).not.toHaveProperty('productId')
+  expect(events[0]).not.toHaveProperty('quantity')
 })
 
 it.each([
