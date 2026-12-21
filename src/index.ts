@@ -11,17 +11,15 @@ const getUserId = (event: MCEvent): string | null => {
   return userId
 }
 
-const getDeviceId = ({ client, payload }: MCEvent, exposeIdentity: boolean) => {
+const getDeviceId = ({ client, payload }: MCEvent) => {
+  const id = payload.device_id
+  if (typeof id === 'string' && id) return id
+  if (typeof id === 'number') return String(id)
   const stored = client.get('device_id')
-  const supplied = payload.device_id != null
-  const deviceId = supplied
-    ? String(payload.device_id)
-    : stored ?? crypto.randomUUID()
-  const changed = deviceId !== stored
-  if (changed && (!supplied || exposeIdentity)) {
-    client.set('device_id', deviceId, { scope: 'infinite' })
-  }
-  return { deviceId, changed }
+  if (stored) return stored
+  const deviceId = crypto.randomUUID()
+  client.set('device_id', deviceId, { scope: 'infinite' })
+  return deviceId
 }
 
 // Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
@@ -133,7 +131,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ? name.trim()
       : 'amplitude_identity_ready'
 
-  const handleEvent = (type: string, event: MCEvent) => {
+  const handleEvent = (event: MCEvent) => {
+    const { type } = event
     const pageview = type === 'pageview'
     if (pageview && !trackPageviews && !exposeIdentity) return
 
@@ -147,36 +146,39 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     }
 
     const previous =
-      exposeIdentity && !pageview && Number(event.client.get('session_id'))
+      exposeIdentity && !pageview && event.client.get('session_id')
     // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
     let sessionId = Number(getSessionId(event))
     if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
       sessionId = Date.now()
       event.client.set('session_id', String(sessionId), { scope: 'session' })
     }
-    const { deviceId, changed } = getDeviceId(event, exposeIdentity)
+    const deviceId = getDeviceId(event)
     if (!pageview || trackPageviews) {
       const isEUEndpoint = !!event.payload.eu_data
       const ecommerce = type === 'ecommerce' ? ecomDataMap(event) : undefined
       const data = getEventData(event, pageview, deviceId, sessionId, ecommerce)
       sendEvent(data, isEUEndpoint)
     }
-    if (exposeIdentity && (pageview || changed || sessionId !== previous)) {
-      shareIdentity(event.client, identityEventName, deviceId, sessionId)
+    if (exposeIdentity && (pageview || sessionId !== Number(previous))) {
+      // A one-event override must not change the browser device on session rollover.
+      const browserId = pageview ? deviceId : event.client.get('device_id')
+      if (browserId)
+        shareIdentity(event.client, identityEventName, browserId, sessionId)
     }
   }
 
   for (const type of ['pageview', 'event', 'ecommerce']) {
-    manager.addEventListener(type, event => handleEvent(type, event))
+    manager.addEventListener(type, handleEvent)
   }
 
   // sendEvent function is the main functions to send a server side request
   const sendEvent = async (eventData: any, isEUEndpoint: boolean) => {
     const requestBody = {
       api_key: settings.api_key,
-      ...(settings.min_id_length != null && {
-        options: { min_id_length: Number(settings.min_id_length) },
-      }),
+      ...(settings.min_id_length && {
+        options: { min_id_length: settings.min_id_length },
+      }), //if user configured a min_id_length in the options, include the options object
       events: [eventData],
     }
 

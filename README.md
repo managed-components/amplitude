@@ -35,9 +35,9 @@ For example, with `identityEventName` set to `analytics_ready`, the browser rece
 }
 ```
 
-Initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) once with the first pair. Repeated pageviews with the same pair on the same document are suppressed. For a new session on the same device, the message includes `amplitude_identity.sessionChanged: true`. Use `setSessionId` for that change.
+Initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) once. When the pair changes, compare both IDs and use `setDeviceId` and `setSessionId` for the values that changed. Repeated pairs on the same document are suppressed.
 
-With sharing enabled, a supplied `device_id` becomes the stored ID on any supported event. Use `setDeviceId` when it changes. Without sharing, an override applies only to its event. The component preserves string IDs and generates a UUID only when both the supplied and stored ID are absent. [Amplitude validates IDs](https://amplitude.com/docs/apis/analytics/http-v2#device-ids-and-user-ids-minimum-length).
+A supplied `device_id` applies only to its event. Pageviews share the ID they use. A session that starts on another event shares the stored device ID.
 
 The handoff requires a browser that processes the response. HTTP API callers must handle returned client state themselves.
 

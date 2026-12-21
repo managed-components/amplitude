@@ -18,16 +18,8 @@ export function shareIdentity(
         const layer = window.dataLayer = window.dataLayer || []
         const message = ${message}
         const identity = message.amplitude_identity
-        for (let i = layer.length - 1; i >= 0; i--) {
-          const item = layer[i]
-          if (!item || item.event !== message.event || !item.amplitude_identity) continue
-          const previous = item.amplitude_identity
-          if (previous.deviceId === identity.deviceId) {
-            if (previous.sessionId === identity.sessionId) return
-            identity.sessionChanged = true
-          }
-          break
-        }
+        const previous = layer.findLast(item => item?.event === message.event && item.amplitude_identity)?.amplitude_identity
+        if (previous?.deviceId === identity.deviceId && previous.sessionId === identity.sessionId) return
         layer.push(message)
       })();
     `)
