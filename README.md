@@ -20,9 +20,9 @@ This Managed Component sends events through [Amplitude HTTP V2](https://amplitud
 
 `eu_data` For EU data residency, the project must first be set up inside [Amplitude EU](https://analytics.eu.amplitude.com/signup). Toggle on this field to change the standard endpoint with the EU residency endpoint: `https://api.eu.amplitude.com/2/httpapi`.
 
-#### Minimum ID length `integer` _optional_
+#### Minimun Id Length `Integer`, _optional_
 
-`min_id_length` overrides the [HTTP V2 minimum for user and device IDs](https://amplitude.com/docs/apis/analytics/http-v2#device-ids-and-user-ids-minimum-length). The default is five characters. Use the same minimum in any Browser SDK that shares these IDs.
+`min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
 
 ## Fields Description
 
@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-Supply `user_id` on the event payload for known users. The component sends it as a string in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and `user_properties.id`. It preserves string values and leaves ID validation to Amplitude. It omits both fields if the ID is absent or null.
+Supply a top-level `user_id` for known users. The component preserves strings and sends numeric IDs as strings in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys).
 
 ---
 

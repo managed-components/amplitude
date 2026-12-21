@@ -2,8 +2,11 @@ import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
 import UAParser from 'ua-parser-js'
 
 // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-const getUserId = ({ payload }: MCEvent) =>
-  payload.user_id == null ? undefined : String(payload.user_id)
+const getUserId = ({ payload }: MCEvent) => {
+  const id = payload.user_id
+  if (typeof id === 'string') return id
+  if (typeof id === 'number') return String(id)
+}
 
 // Get the device ID stored in the client, if it does not exist, make a random one, save it in the client, and return it.
 const getDeviceId = (event: MCEvent) => {
@@ -45,12 +48,15 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload ? ecomPayload : event.payload
+    // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
     delete payload.eu_data
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
-      user_id: userId,
+      ...(userId && {
+        user_id: userId,
+      }),
       event_properties: { url: client.url },
       user_properties: {},
       groups: {},
@@ -77,8 +83,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
     for (const [key, value] of Object.entries(payload)) {
       if (key.startsWith('user_')) {
-        eventData.user_properties[key.substring(5)] =
-          key === 'user_id' ? userId : value
+        eventData.user_properties[key.substring(5)] = value
       } else if (key.startsWith('groups_')) {
         eventData.groups[key.substring(7)] = value
       } else {
@@ -134,9 +139,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const sendEvent = async (eventData: any, isEUEndpoint: boolean) => {
     const requestBody = {
       api_key: settings.api_key,
-      ...(settings.min_id_length != null && {
-        options: { min_id_length: Number(settings.min_id_length) },
-      }),
+      ...(settings.min_id_length && {
+        options: { min_id_length: settings.min_id_length },
+      }), //if user configured a min_id_length in the options, include the options object
       events: [eventData],
     }
 
