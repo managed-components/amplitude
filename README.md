@@ -18,11 +18,11 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Share Device and Session IDs `boolean` _optional_
 
-`dataLayerIdentity` Share the [Amplitude device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) from the pageview with other tags through the data layer. Off by default. Requires the Pageviews action and [permission to run scripts in the browser](https://managedcomponents.dev/specs/manifest/permissions/).
+`dataLayerIdentity` Toggle on this field to share the [Amplitude device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) with other tags through the data layer on each pageview. This setting is off by default and requires the Pageviews action and [permission to run scripts in the browser](https://managedcomponents.dev/specs/manifest/permissions/).
 
 #### Data Layer Event Name `string` _optional_
 
-`dataLayerEventName` Choose a unique name for the data layer event that carries the IDs. The default is `amplitude_identity_ready`.
+`dataLayerEventName` Use this field to change the name of the data layer event that shares the device and session IDs. The default is `amplitude_identity_ready`.
 
 #### EU Data Residency `boolean` _optional_
 
