@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` The `user_id` field is automatically generated with a random string unless it is specifically provided as a parameter with an event. In such cases, the provided value will override the automatically generated one.
+`user_id` identifies a known user. For ecommerce events the component uses the top-level `user_id` first and falls back to `ecommerce.user_id`. It omits `user_id` if neither is supplied.
 
 ---
 
