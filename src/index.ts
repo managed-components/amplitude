@@ -133,14 +133,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         },
       })
 
-      try {
-        event.client.execute(`
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push(${message});
-        `)
-      } catch {
-        console.warn('Amplitude could not share the browser identity')
-      }
+      event.client.execute(`
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(${message});
+      `)
     }
   })
 

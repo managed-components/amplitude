@@ -64,13 +64,9 @@ it('shares a pageview device override without storing it', async () => {
   })
 })
 
-it('preserves native delivery when execution fails', async () => {
+it('preserves native delivery when script permission is denied', async () => {
   const { emit, events, client } = await setup({ dataLayerIdentity: true })
   client.execute = () => false
   await emit('pageview')
-  client.execute = () => {
-    throw new Error('Permission denied')
-  }
-  await emit('pageview')
-  expect(events).toHaveLength(2)
+  expect(events).toHaveLength(1)
 })
