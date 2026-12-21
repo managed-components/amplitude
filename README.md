@@ -26,7 +26,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Session Timeout `Integer`, _optional_
 
-`sessionTimeout` Sets the inactivity limit in milliseconds. Use `1800000` to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Each event refreshes the [session ID](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) expiry. Omit this setting or use zero to keep the default session scope.
+`sessionTimeout` Leave unset (default) or set to `0` to keep the [session ID](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) in Zaraz’s session-scoped storage without an inactivity timeout. A positive value sets the timeout in milliseconds. Each event the component receives refreshes the expiry. The first event after expiry starts a new session. Use `1800000` (30 minutes) to match the [Amplitude Browser SDK default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions).
 
 ## Fields Description
 
