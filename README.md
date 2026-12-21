@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-Supply a top-level `user_id` for known users. The component preserves strings and sends numeric IDs as strings in [HTTP V2 `user_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys).
+`user_id` identifies a known user. Supply it at the top level of the event payload. The component preserves nonempty string IDs and sends numeric IDs as strings in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys).
 
 ---
 
