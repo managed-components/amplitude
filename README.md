@@ -16,17 +16,17 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 `api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
 
-#### Data Layer Identity `boolean` _optional_
+#### Share Device and Session IDs `boolean` _optional_
 
-`dataLayerIdentity` Pushes `amplitude_identity.deviceId` and `amplitude_identity.sessionId` to `window.dataLayer` on pageview and when a new session starts. Use these IDs to initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions). Repeated pairs on the same page are suppressed. Defaults to `false`. Requires the optional [`execute_unsafe_scripts` permission](https://managedcomponents.dev/specs/manifest/permissions/). Server-side delivery continues if permission is denied.
+`dataLayerIdentity` Let other tags read the [Amplitude device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) from the data layer on pageviews and when a new session starts. Off by default. Requires [permission to run scripts in the browser](https://managedcomponents.dev/specs/manifest/permissions/).
 
 #### Data Layer Event Name `string` _optional_
 
-`dataLayerEventName` Sets the data layer event name. Defaults to `amplitude_identity_ready`. When sharing is enabled, the component ignores regular tracks with this name.
+`dataLayerEventName` Choose a unique name for the data layer event that carries the IDs. The default is `amplitude_identity_ready`. When ID sharing is on, the component skips tracking events with this name.
 
-#### Track Pageviews `boolean` _optional_
+#### Send Pageviews to Amplitude `boolean` _optional_
 
-`trackPageviews` Sends pageviews to Amplitude by default (`true`). To share IDs without sending a pageview, keep the `pageview` action enabled, set `trackPageviews` to `false` and enable `dataLayerIdentity`.
+`trackPageviews` Send pageviews to Amplitude. On by default. If another tag already sends pageviews, turn this setting off and keep the pageview action enabled for ID sharing.
 
 #### EU Data Residency `boolean` _optional_
 
