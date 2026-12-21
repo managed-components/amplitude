@@ -35,7 +35,9 @@ For example, with `identityEventName` set to `analytics_ready`, the browser rece
 }
 ```
 
-Initialize the browser SDK once with the first pair. Repeated pageviews with the same pair on the same document are suppressed. When the component starts a new session on that document, the message includes `amplitude_identity.sessionChanged: true` for the same device. Use the SDK's `setSessionId` for that change.
+Initialize the [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions) once with the first pair. Repeated pageviews with the same pair on the same document are suppressed. For a new session on the same device, the message includes `amplitude_identity.sessionChanged: true`. Use `setSessionId` for that change.
+
+With sharing enabled, a valid `device_id` override on a pageview, track or ecommerce event becomes the stored device ID. If the device changes, update the SDK with `setDeviceId` and check the session ID too. Without sharing, an override applies only to its event. Overrides that fail [HTTP V2 ID requirements](https://amplitude.com/docs/apis/analytics/http-v2#device-ids-and-user-ids-minimum-length) fall back to a valid stored or generated ID.
 
 The handoff requires a browser that processes the response. HTTP API callers must handle returned client state themselves.
 

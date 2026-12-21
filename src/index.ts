@@ -1,4 +1,5 @@
 import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
+import { minIdLength, normalizeId } from './ids'
 import UAParser from 'ua-parser-js'
 import { shareIdentity } from './identity'
 
@@ -13,15 +14,20 @@ const getUserId = (event: MCEvent): string | null => {
 
 const getDeviceId = (
   { client, payload }: MCEvent,
-  persistOverride: boolean
+  minimum: number,
+  exposeIdentity: boolean
 ) => {
   const stored = client.get('device_id')
-  const supplied = payload.device_id && String(payload.device_id)
-  const deviceId = supplied || stored || crypto.randomUUID()
-  if (deviceId !== stored && (!supplied || persistOverride)) {
+  const supplied = normalizeId(payload.device_id, minimum)
+  const deviceId =
+    supplied ??
+    normalizeId(stored, minimum) ??
+    crypto.randomUUID().padEnd(minimum, '0')
+  const changed = deviceId !== stored
+  if (changed && (!supplied || exposeIdentity)) {
     client.set('device_id', deviceId, { scope: 'infinite' })
   }
-  return deviceId
+  return { deviceId, changed }
 }
 
 // Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
@@ -49,7 +55,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     event: MCEvent,
     pageview: boolean,
     deviceId: string,
-    sessionId: string,
+    sessionId: number,
     ecomPayload?: MCEvent['payload']
   ) => {
     const { client } = event
@@ -70,7 +76,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: exposeIdentity ? Number(sessionId) : sessionId,
+      session_id: sessionId,
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
@@ -147,22 +153,26 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     }
 
     const previous =
-      exposeIdentity && !pageview && event.client.get('session_id')
-    const sessionId = getSessionId(event)
-    const deviceId = getDeviceId(event, exposeIdentity && pageview)
+      exposeIdentity && !pageview && Number(event.client.get('session_id'))
+    // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+    let sessionId = Number(getSessionId(event))
+    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+      sessionId = Date.now()
+      event.client.set('session_id', String(sessionId), { scope: 'session' })
+    }
+    const { deviceId, changed } = getDeviceId(
+      event,
+      minIdLength(settings.min_id_length),
+      exposeIdentity
+    )
     if (!pageview || trackPageviews) {
       const isEUEndpoint = !!event.payload.eu_data
       const ecommerce = type === 'ecommerce' ? ecomDataMap(event) : undefined
       const data = getEventData(event, pageview, deviceId, sessionId, ecommerce)
       sendEvent(data, isEUEndpoint)
     }
-    if (exposeIdentity && (pageview || sessionId !== previous)) {
-      shareIdentity(
-        event.client,
-        identityEventName,
-        deviceId,
-        Number(sessionId)
-      )
+    if (exposeIdentity && (pageview || changed || sessionId !== previous)) {
+      shareIdentity(event.client, identityEventName, deviceId, sessionId)
     }
   }
 
@@ -175,8 +185,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const requestBody = {
       api_key: settings.api_key,
       ...(settings.min_id_length && {
-        options: { min_id_length: settings.min_id_length },
-      }), //if user configured a min_id_length in the options, include the options object
+        options: { min_id_length: minIdLength(settings.min_id_length) },
+      }),
       events: [eventData],
     }
 

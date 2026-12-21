@@ -27,7 +27,7 @@ describe('Browser identity handoff', () => {
         event: 'amplitude_identity_ready',
         amplitude_identity: {
           deviceId,
-          sessionId: Number(events[0].session_id),
+          sessionId: events[0].session_id,
         },
       },
     ])
@@ -59,7 +59,7 @@ describe('Browser identity handoff', () => {
     expect(events).toHaveLength(1)
     expect(window.dataLayer[0].amplitude_identity).toEqual({
       deviceId: events[0].device_id,
-      sessionId: Number(events[0].session_id),
+      sessionId: events[0].session_id,
     })
     expect(window.dataLayer).toHaveLength(1)
   })
@@ -156,5 +156,85 @@ it('announces a session change on the first new event, without another pageview'
       sessionChanged: true,
     },
   })
-  expect(Number(events[1].session_id)).toBe(start + minute)
+  expect(events[1].session_id).toBe(start + minute)
+})
+
+it('sends a numeric HTTP session ID even with sharing disabled', async () => {
+  const { emit, events } = await setup()
+  await emit('pageview')
+  expect(events[0].session_id).toBe(start)
+})
+
+it.each(['event', 'ecommerce'])(
+  'persists and shares the first %s device override',
+  async type => {
+    const { emit, events, storage, window } = await setup({
+      exposeIdentity: true,
+    })
+    await emit(
+      type,
+      { device_id: 123456, event_type: 'visit', products: [] },
+      'Checkout Started'
+    )
+    await emit('pageview')
+    expect(storage.get('device_id')).toBe('123456')
+    expect(events.map(e => e.device_id)).toEqual(['123456', '123456'])
+    expect(window.dataLayer).toEqual([
+      {
+        event: 'amplitude_identity_ready',
+        amplitude_identity: { deviceId: '123456', sessionId: start },
+      },
+    ])
+  }
+)
+
+it('shares a changed device even within the same session', async () => {
+  const { emit, events, window } = await setup({ exposeIdentity: true })
+  await emit('pageview', { device_id: 'device-A' })
+  await emit('event', { event_type: 'change', device_id: 'device-B' })
+  await emit('event', { event_type: 'next' })
+  expect(events.map(e => e.device_id)).toEqual([
+    'device-A',
+    'device-B',
+    'device-B',
+  ])
+  expect(window.dataLayer.map(item => item.amplitude_identity)).toEqual([
+    { deviceId: 'device-A', sessionId: start },
+    { deviceId: 'device-B', sessionId: start },
+  ])
+})
+
+it('replaces unusable stored IDs and ignores invalid overrides', async () => {
+  const { emit, events, storage, window } = await setup({
+    exposeIdentity: true,
+  })
+  storage.set('device_id', 'unknown')
+  await emit('pageview', { device_id: 'abc' })
+  const generated = events[0].device_id
+  expect(generated).toMatch(/^[a-f0-9-]{36}$/)
+  await emit('pageview', { device_id: '00000000-0000-0000-0000-000000000000' })
+  expect(events[1].device_id).toBe(generated)
+  expect(storage.get('device_id')).toBe(generated)
+  expect(window.dataLayer).toHaveLength(1)
+})
+
+it('honors lower minimums and keeps unshared overrides event-specific', async () => {
+  const { emit, events, storage } = await setup({ min_id_length: '3' })
+  storage.set('device_id', 'original')
+  await emit('pageview', { device_id: 123 })
+  await emit('pageview')
+  expect(events.map(e => e.device_id)).toEqual(['123', 'original'])
+})
+
+it('uses a fresh timestamp for a corrupt session cookie', async () => {
+  const { emit, events, storage, window } = await setup({
+    exposeIdentity: true,
+  })
+  storage.set('session_id', 'invalid')
+  await emit('pageview')
+  expect(events[0].session_id).toBe(start)
+  expect(window.dataLayer[0].amplitude_identity).toMatchObject({
+    sessionId: start,
+  })
+  expect(storage.get('session_id')).toBe(String(start))
 })
