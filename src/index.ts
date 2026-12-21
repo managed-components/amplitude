@@ -74,12 +74,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
-      ...(payload.insert_id && {
-        insert_id: payload.insert_id,
-      }),
-      ...getRevenue(event, ecomPayload),
-      ...(payload.productId && { productId: payload.productId }),
-      ...(payload.quantity && { quantity: payload.quantity }),
+      ...getTransactionFields(event, ecomPayload),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -94,38 +89,68 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  const getRevenue = (event: MCEvent, ecommerce?: MCEvent['payload']) => {
-    if (!ecommerce) {
-      const { revenue, revenueType } = event.payload
-      return {
-        ...(revenue && { revenue }),
-        ...(revenueType && { revenueType }),
-      }
-    }
+  const getTransactionFields = (
+    event: MCEvent,
+    ecommerce?: MCEvent['payload']
+  ) => {
+    const payload = ecommerce ?? event.payload
+    const purchase = ecommerce && event.name === 'Order Completed'
+    const refund = ecommerce && event.name === 'Order Refunded'
 
-    const refund = event.name === 'Order Refunded'
-    if (!refund && event.name !== 'Order Completed') return {}
+    // Refunds may share an order ID with the purchase and other partial refunds.
+    // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed
+    const insertId = payload.insert_id || (purchase && payload.order_id)
+    const id =
+      (typeof insertId === 'string' && insertId) ||
+      Number.isSafeInteger(insertId)
+        ? { insert_id: String(insertId) }
+        : {}
+    if (ecommerce && !purchase && !refund) return id
 
-    const amount = ecommerce.revenue ?? ecommerce.total ?? ecommerce.value
+    // HTTP V2 requires an amount with productId or revenueType. Sending price
+    // and quantity together would override the explicit revenue.
+    // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+    const amount = ecommerce
+      ? payload.revenue ?? payload.total ?? payload.value
+      : payload.revenue
+    if (!Number.isFinite(amount)) return id
+
+    const revenueType = purchase
+      ? 'Purchase'
+      : refund
+      ? 'Refund'
+      : payload.revenueType
+    const currency =
+      typeof payload.currency === 'string' && payload.currency.toUpperCase()
+    const products: { product_id?: string; quantity?: number }[] =
+      ecommerce && Array.isArray(payload.products) ? payload.products : []
+    const productId = products.length
+      ? products
+          .map(product => product?.product_id)
+          .filter(Boolean)
+          .join()
+      : payload.productId
+    const quantities = products.map(product => product?.quantity)
+    const quantity =
+      payload.quantity ??
+      (quantities.length &&
+      quantities.every((units): units is number => Number.isSafeInteger(units))
+        ? quantities.reduce((sum, units) => sum + units, 0)
+        : undefined)
+
     return {
-      ...(amount != null && { revenue: refund ? -Math.abs(amount) : amount }),
-      revenueType: refund ? 'Refund' : 'Purchase',
+      ...id,
+      revenue: refund ? -Math.abs(amount) : amount,
+      ...(typeof revenueType === 'string' && revenueType && { revenueType }),
+      ...(currency && /^[A-Z]{3}$/.test(currency) && { currency }),
+      ...(typeof productId === 'string' && productId && { productId }),
+      ...(Number.isSafeInteger(quantity) && { quantity }),
     }
   }
 
   const ecomDataMap = ({ payload, name }: MCEvent) => {
     const { ecommerce, ...fields } = payload
-    const result = { ...fields, ...ecommerce, event_type: name }
-    const products: { product_id: string; quantity: number | string }[] =
-      result.products
-    if (Array.isArray(products) && products.length) {
-      result.productId = products.map(product => product.product_id).join()
-      result.quantity ??= products.reduce(
-        (sum, product) => sum + parseInt(String(product.quantity), 10),
-        0
-      )
-    }
-    return result
+    return { ...fields, ...ecommerce, event_type: name }
   }
 
   manager.addEventListener('pageview', async event => {
