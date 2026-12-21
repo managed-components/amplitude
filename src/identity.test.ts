@@ -204,22 +204,24 @@ it('shares a changed device even within the same session', async () => {
   ])
 })
 
-it('replaces unusable stored IDs and ignores invalid overrides', async () => {
+it('shares stored and supplied device IDs verbatim', async () => {
   const { emit, events, storage, window } = await setup({
     exposeIdentity: true,
+    min_id_length: 12,
   })
   storage.set('device_id', 'unknown')
-  await emit('pageview', { device_id: 'abc' })
-  const generated = events[0].device_id
-  expect(generated).toMatch(/^[a-f0-9-]{36}$/)
-  await emit('pageview', { device_id: '00000000-0000-0000-0000-000000000000' })
-  expect(events[1].device_id).toBe(generated)
-  expect(storage.get('device_id')).toBe(generated)
-  expect(window.dataLayer).toHaveLength(1)
+  await emit('pageview')
+  await emit('event', { event_type: 'change', device_id: ' 001 ' })
+  expect(events.map(e => e.device_id)).toEqual(['unknown', ' 001 '])
+  expect(storage.get('device_id')).toBe(' 001 ')
+  expect(window.dataLayer.map(item => item.amplitude_identity)).toEqual([
+    { deviceId: 'unknown', sessionId: start },
+    { deviceId: ' 001 ', sessionId: start },
+  ])
 })
 
-it('honors lower minimums and keeps unshared overrides event-specific', async () => {
-  const { emit, events, storage } = await setup({ min_id_length: '3' })
+it('keeps unshared overrides event-specific', async () => {
+  const { emit, events, storage } = await setup()
   storage.set('device_id', 'original')
   await emit('pageview', { device_id: 123 })
   await emit('pageview')
