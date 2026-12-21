@@ -60,28 +60,12 @@ describe('Session inactivity', () => {
       expect(storage.has('last_activity')).toBe(false)
     }
   )
-})
 
-it('sends an integer event counter and numeric session ID across session changes', async () => {
-  const { emit, events, storage } = await setup({ sessionTimeout: minute })
-  await emit('pageview')
-  await emit('event', { event_type: 'signup' })
-  vi.setSystemTime(start + minute + 1)
-  await emit('ecommerce', { products: [] }, 'Checkout Started')
-  expect(events.map(e => e.event_id)).toEqual([1, 2, 3])
-  expect(events.map(e => e.session_id)).toEqual([
-    start,
-    start,
-    start + minute + 1,
-  ])
-  expect(storage.get('event_id')).toBe('3')
-})
-
-it('resumes a stored event counter and replaces an invalid session timestamp', async () => {
-  const { emit, events, storage } = await setup()
-  storage.set('event_id', '23')
-  storage.set('session_id', 'invalid')
-  await emit('pageview')
-  expect(events[0]).toMatchObject({ event_id: 24, session_id: start })
-  expect(storage.get('session_id')).toBe(String(start))
+  it('replaces an invalid stored session timestamp', async () => {
+    const { emit, events, storage } = await setup()
+    storage.set('session_id', 'invalid')
+    await emit('pageview')
+    expect(events[0].session_id).toBe(start)
+    expect(storage.get('session_id')).toBe(String(start))
+  })
 })

@@ -21,14 +21,12 @@ const getDeviceId = (event: MCEvent) => {
   return deviceId
 }
 
-// HTTP V2 expects numeric event and session IDs, even though client storage uses strings.
-// https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-const getEventId = ({ client }: MCEvent) => {
-  const previous = Number(client.get('event_id'))
-  const eventId =
-    Number.isSafeInteger(previous) && previous > 0 ? previous + 1 : 1
-  client.set('event_id', String(eventId), { scope: 'infinite' })
-  return eventId
+// Get the Event ID stored in the client, add +1 to it, and set the new value in the client
+const getEventId = (event: MCEvent) => {
+  const { client } = event
+  let eventId = parseInt(client.get('event_id') as string) || 1
+  eventId++
+  client.set('event_id', eventId.toString(), { scope: 'infinite' })
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {

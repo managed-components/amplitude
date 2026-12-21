@@ -30,7 +30,7 @@ This Managed Component sends events through [Amplitude HTTP V2](https://amplitud
 
 With a timeout, each pageview, custom event or ecommerce event handled by the component refreshes the last activity time. The first event after a gap longer than the limit starts a new session on the same device. At the exact limit the session continues. If no activity time exists yet, the session start is used. Activity visible only to a browser SDK cannot refresh this timer.
 
-The component sends [HTTP V2 numeric identifiers](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). `session_id` is the session start in Unix milliseconds. `event_id` is a client counter that starts at 1 and continues across sessions while stored.
+[HTTP V2 `session_id`](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) is the session start in Unix milliseconds.
 
 ## Fields Description
 
