@@ -60,18 +60,17 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue`, `revenueType` and `currency`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
+Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-This MC reports revenue only for the following ecommerce events with a numeric amount.
+This MC reports revenue only for these [Zaraz ecommerce events](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events). Other ecommerce events keep their amounts in `event_properties`.
 
-1. [Order Completed](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#order-completed)
+1. Order Completed
 2. Order Refunded
 
-Set `name` to the exact event name. Refunds report negative revenue. Other events, such as `Checkout Started`, keep amounts in `event_properties` without reporting revenue.
+Use the exact event name in `name` to report revenue. You can send the following properties:
 
-1. The MC uses `revenue` (including zero), then `total`, then `value`. [Zaraz](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) excludes shipping and tax from `revenue`. [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase) excludes them from the `purchase` event’s `value`.
+1. The MC uses `revenue` (including zero), then `total`, then `value`. [Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) expects negative revenue for refunds.
 2. `products` - an array of products and their details
-3. `currency` - passed through unchanged when provided. Use an uppercase ISO 4217 code such as `USD`.
 
 So for example, in WebCM the following snippet:
 
@@ -106,12 +105,12 @@ webcm.track('ecommerce', {
 })
 ```
 
-The resulting [HTTP V2 event](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) includes these top-level fields.
+Will result in sending these Event Properties:
 
-- `productId`: `1111product,2222product`
-- `quantity`: `4`
-- `revenue`: `25.0`
-- `revenueType`: `Purchase`
-- `currency`: `USD`
+- `$price`: `25.0`
+- `$productId`: `1111product,2222product`
+- `$quantity`: `4`
+- `$revenue`: `25.0`
+- `$revenueType`: `Purchase`
 
 ---

@@ -49,14 +49,13 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   ) => {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
-    const payload = ecomPayload?.payload ?? event.payload
-    const eventType = ecomPayload ? event.name : payload.event_type
+    const payload = ecomPayload ? ecomPayload : event.payload
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
-    const { revenue, revenueType, productId, quantity } = ecomPayload ?? payload
+    delete payload.eu_data
 
     const eventData = {
-      event_type: pageview ? 'pageview' : eventType,
+      event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
         user_id: userId,
       }),
@@ -78,15 +77,25 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      revenue,
-      ...(revenueType && { revenueType }),
-      ...(productId && { productId }),
-      ...(quantity && { quantity }),
-      currency: ecomPayload?.currency,
+      ...(payload.productId && { productId: payload.productId }),
+      ...(payload.quantity && { quantity: payload.quantity }),
+    }
+
+    // https://github.com/managed-components/amplitude/issues/21
+    if (ecomPayload) {
+      const refund = event.name === 'Order Refunded'
+      const order = refund || event.name === 'Order Completed'
+      const revenue = payload.revenue ?? payload.total ?? payload.value
+      if (order && Number.isFinite(revenue)) {
+        eventData.revenue = refund ? -Math.abs(revenue) : revenue
+        eventData.revenueType = refund ? 'Refund' : 'Purchase'
+      }
+    } else {
+      if (payload.revenue) eventData.revenue = payload.revenue
+      if (payload.revenueType) eventData.revenueType = payload.revenueType
     }
 
     for (const [key, value] of Object.entries(payload)) {
-      if (key === 'eu_data') continue
       if (key.startsWith('user_')) {
         eventData.user_properties[key.substring(5)] = value
       } else if (key.startsWith('groups_')) {
@@ -101,33 +110,22 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
 
   const ecomDataMap = (event: MCEvent) => {
-    const { name } = event
+    const { type, name } = event
     let { payload } = event
     payload = { ...payload, ...payload.ecommerce }
     delete payload.ecommerce
-
-    // https://github.com/managed-components/amplitude/issues/21
-    const refund = name === 'Order Refunded'
-    if (!refund && name !== 'Order Completed') return { payload }
-
-    const amount = payload.revenue ?? payload.total ?? payload.value
-    if (!Number.isFinite(amount)) return { payload }
-
-    const revenue = refund ? -Math.abs(amount) : amount
-    const revenueType = refund ? 'Refund' : 'Purchase'
-    const { currency } = payload
-    let { productId, quantity } = payload
-    if (payload.products?.length) {
-      productId = payload.products
+    if (type === 'ecommerce') {
+      payload.event_type = name
+      if (!payload.products?.length) return payload
+      payload.productId = payload.products
         .map((product: any) => product.product_id)
         .join()
-      quantity ??= payload.products.reduce(
+      payload.quantity ??= payload.products.reduce(
         (sum: any, product: any) => sum + parseInt(product.quantity, 10),
         0
       )
     }
-
-    return { payload, revenue, revenueType, productId, quantity, currency }
+    return payload
   }
 
   manager.addEventListener('pageview', async event => {
