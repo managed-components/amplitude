@@ -83,14 +83,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(reportRevenue &&
-        payload.revenue != null && {
-          revenue: payload.revenue,
-        }),
-      ...(reportRevenue &&
-        payload.revenueType && {
-          revenueType: payload.revenueType,
-        }),
+      ...(reportRevenue && {
+        ...(payload.revenue != null && { revenue: payload.revenue }),
+        ...(payload.revenueType && { revenueType: payload.revenueType }),
+      }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
