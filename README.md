@@ -65,7 +65,7 @@ Amplitude allows sending the following types of ecommerce properties: `price`, `
 This MC therefore, reports revenue for two types of Ecommerce events:
 
 1. Order Completed
-2. Order Refunded
+2. Order Refunded (send a [negative amount](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys))
 
 You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
 

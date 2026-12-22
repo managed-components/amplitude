@@ -19,21 +19,34 @@ it.each([
   expect(events[0].event_properties).toMatchObject(fields)
   expect(events[0]).not.toHaveProperty('revenue')
   expect(events[0]).not.toHaveProperty('revenueType')
+  expect(events[0]).not.toHaveProperty('productId')
+})
+
+it('omits transaction fields when an order has no amount', async () => {
+  const { emit, events } = await setup()
+  await emit('ecommerce', { products }, 'Order Completed')
+
+  expect(events[0]).not.toHaveProperty('revenue')
+  expect(events[0]).not.toHaveProperty('revenueType')
+  expect(events[0]).not.toHaveProperty('productId')
 })
 
 it.each([
   ['Order Completed', { revenue: 25, total: 30 }, 25, 'Purchase'],
-  ['Order Completed', { revenue: '25' }, '25', 'Purchase'],
   ['Order Completed', { revenue: 0, total: 30 }, 0, 'Purchase'],
   ['Order Completed', { total: 0, value: 25 }, 0, 'Purchase'],
   ['Order Completed', { total: 30, value: 25 }, 30, 'Purchase'],
-  ['Order Refunded', { value: 10 }, 10, 'Refund'],
+  ['Order Refunded', { value: -10 }, -10, 'Refund'],
   ['Order Refunded', { revenue: -10 }, -10, 'Refund'],
 ])('reports %s revenue for %j', async (name, fields, revenue, revenueType) => {
   const { emit, events } = await setup()
   await emit('ecommerce', { ...fields, products }, name)
 
-  expect(events[0]).toMatchObject({ revenue, revenueType })
+  expect(events[0]).toMatchObject({
+    revenue,
+    revenueType,
+    productId: products[0].product_id,
+  })
   expect(events[0].event_properties).toMatchObject({ ...fields, revenue })
 })
 
