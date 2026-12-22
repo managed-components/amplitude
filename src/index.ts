@@ -117,7 +117,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     delete payload.ecommerce
     if (type === 'ecommerce') {
       payload.event_type = name
-      if (!payload.products?.length) return payload
       payload.productId = payload.products
         .map((product: any) => product.product_id)
         .join()

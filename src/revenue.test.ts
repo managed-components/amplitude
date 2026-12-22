@@ -1,15 +1,17 @@
 import { expect, it } from 'vitest'
 import { setup } from './test-utils'
 
+const products = [{ product_id: 'example-product', price: 30, quantity: 1 }]
+
 it.each([
   {
     checkout_id: 'example-checkout',
     currency: 'USD',
     value: 30,
-    products: [{ product_id: 'example-product', price: 30, quantity: 1 }],
+    products,
   },
-  { total: 30 },
-  { revenue: 25, revenueType: 'Purchase' },
+  { total: 30, products },
+  { revenue: 25, revenueType: 'Purchase', products },
 ])('keeps checkout amounts in event properties only (%j)', async fields => {
   const { emit, events } = await setup()
   await emit('ecommerce', { ecommerce: fields }, 'Checkout Started')
@@ -27,7 +29,7 @@ it.each([
   ['Order Refunded', { revenue: -10 }, -10, 'Refund'],
 ])('reports %s revenue for %j', async (name, fields, revenue, revenueType) => {
   const { emit, events } = await setup()
-  await emit('ecommerce', fields, name)
+  await emit('ecommerce', { ...fields, products }, name)
 
   expect(events[0]).toMatchObject({ revenue, revenueType })
   expect(events[0].event_properties).toMatchObject(fields)
