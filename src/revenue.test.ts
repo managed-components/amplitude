@@ -33,12 +33,14 @@ it.each([
   expect(events[0].event_properties).toMatchObject(fields)
 })
 
-it('preserves ordinary event revenue handling', async () => {
+it('maps ordinary event revenue and revenueType independently', async () => {
   const { emit, events } = await setup()
-  const event = { event_type: 'renewal', revenue: 10, revenueType: 'Recurring' }
+  const event = { event_type: 'renewal', revenue: 10 }
   await emit('event', event)
-  await emit('event', { event_type: 'renewal', revenue: 0 })
+  await emit('event', { ...event, revenue: 0, revenueType: 'Recurring' })
 
   expect(events[0]).toMatchObject(event)
+  expect(events[0]).not.toHaveProperty('revenueType')
   expect(events[1]).not.toHaveProperty('revenue')
+  expect(events[1].revenueType).toBe('Recurring')
 })

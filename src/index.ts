@@ -54,6 +54,14 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
+    // https://github.com/managed-components/amplitude/issues/21
+    const refund = event.name === 'Order Refunded'
+    const revenue = payload.revenue ?? payload.total ?? payload.value
+    const reportOrder =
+      ecomPayload &&
+      (refund || event.name === 'Order Completed') &&
+      Number.isFinite(revenue)
+
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -77,22 +85,17 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
+      ...(!ecomPayload && payload.revenue && { revenue: payload.revenue }),
+      ...(!ecomPayload &&
+        payload.revenueType && {
+          revenueType: payload.revenueType,
+        }),
+      ...(reportOrder && {
+        revenue: refund ? -Math.abs(revenue) : revenue,
+        revenueType: refund ? 'Refund' : 'Purchase',
+      }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
-    }
-
-    // https://github.com/managed-components/amplitude/issues/21
-    if (ecomPayload) {
-      const refund = event.name === 'Order Refunded'
-      const order = refund || event.name === 'Order Completed'
-      const revenue = payload.revenue ?? payload.total ?? payload.value
-      if (order && Number.isFinite(revenue)) {
-        eventData.revenue = refund ? -Math.abs(revenue) : revenue
-        eventData.revenueType = refund ? 'Refund' : 'Purchase'
-      }
-    } else {
-      if (payload.revenue) eventData.revenue = payload.revenue
-      if (payload.revenueType) eventData.revenueType = payload.revenueType
     }
 
     for (const [key, value] of Object.entries(payload)) {
