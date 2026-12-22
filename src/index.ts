@@ -45,17 +45,15 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   const getEventData = (
     event: MCEvent,
     pageview: boolean,
-    ecomPayload?: MCEvent['payload']
+    ecomPayload?: any
   ) => {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
-    const payload = ecomPayload ?? event.payload
+    const payload = ecomPayload?.payload ?? event.payload
     const eventType = ecomPayload ? event.name : payload.event_type
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
-    const { revenue, revenueType, productId, quantity, currency } = ecomPayload
-      ? ecomDataMap(event.name, ecomPayload)
-      : payload
+    const { revenue, revenueType, productId, quantity } = ecomPayload ?? payload
 
     const eventData = {
       event_type: pageview ? 'pageview' : eventType,
@@ -84,7 +82,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(revenueType && { revenueType }),
       ...(productId && { productId }),
       ...(quantity && { quantity }),
-      ...(ecomPayload && { currency }),
+      currency: ecomPayload?.currency,
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -102,14 +100,22 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
 
-  const ecomDataMap = (name: MCEvent['name'], payload: MCEvent['payload']) => {
+  const ecomDataMap = (event: MCEvent) => {
+    const { name } = event
+    let { payload } = event
+    payload = { ...payload, ...payload.ecommerce }
+    delete payload.ecommerce
+
     // https://github.com/managed-components/amplitude/issues/21
     const refund = name === 'Order Refunded'
-    if (!refund && name !== 'Order Completed') return {}
+    if (!refund && name !== 'Order Completed') return { payload }
 
-    const revenue = payload.revenue ?? payload.total ?? payload.value
-    if (!Number.isFinite(revenue)) return {}
+    const amount = payload.revenue ?? payload.total ?? payload.value
+    if (!Number.isFinite(amount)) return { payload }
 
+    const revenue = refund ? -Math.abs(amount) : amount
+    const revenueType = refund ? 'Refund' : 'Purchase'
+    const { currency } = payload
     let { productId, quantity } = payload
     if (payload.products?.length) {
       productId = payload.products
@@ -121,13 +127,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       )
     }
 
-    return {
-      revenue: refund ? -Math.abs(revenue) : revenue,
-      revenueType: refund ? 'Refund' : 'Purchase',
-      currency: payload.currency,
-      productId,
-      quantity,
-    }
+    return { payload, revenue, revenueType, productId, quantity, currency }
   }
 
   manager.addEventListener('pageview', async event => {
@@ -144,8 +144,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   manager.addEventListener('ecommerce', async event => {
     const isEUEndpoint = !!event.payload.eu_data
-    const { ecommerce, ...properties } = event.payload
-    const ecomPayload = { ...properties, ...ecommerce }
+    const ecomPayload = ecomDataMap(event)
     const eventData = getEventData(event, false, ecomPayload)
     sendEvent(eventData, isEUEndpoint)
   })

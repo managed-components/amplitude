@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest'
 import { setup } from './test-utils'
 
-const products = [{ product_id: 'shirt', quantity: 2 }]
+const products = [
+  { product_id: 'shirt', quantity: 2 },
+  { product_id: 'cap', quantity: 1 },
+]
 
 it.each([
   ['Checkout Started', { value: 30 }],
@@ -43,8 +46,8 @@ it.each([
     revenue,
     revenueType,
     currency: 'usd',
-    productId: 'shirt',
-    quantity: 2,
+    productId: 'shirt,cap',
+    quantity: 3,
   })
   expect(events[0].event_properties).toEqual({
     url: expect.any(String),
