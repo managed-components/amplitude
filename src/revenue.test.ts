@@ -52,9 +52,20 @@ it.each([
   })
 })
 
-it('preserves revenue on ordinary events', async () => {
+it('preserves the transaction mapping on ordinary events', async () => {
   const { emit, events } = await setup()
-  const event = { event_type: 'renewal', revenue: 10, revenueType: 'Recurring' }
-  await emit('event', Object.freeze({ ...event, eu_data: true }))
+  const event = {
+    event_type: 'renewal',
+    revenue: 10,
+    revenueType: 'Recurring',
+    productId: 'shirt',
+    quantity: 2,
+  }
+  await emit(
+    'event',
+    Object.freeze({ ...event, currency: 'USD', eu_data: true })
+  )
   expect(events[0]).toMatchObject(event)
+  expect(events[0].event_properties).toHaveProperty('currency', 'USD')
+  expect(events[0]).not.toHaveProperty('currency')
 })

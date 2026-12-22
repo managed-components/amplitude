@@ -53,7 +53,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const eventType = ecomPayload ? event.name : payload.event_type
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
-    const transaction = ecomPayload && ecomDataMap(event.name, ecomPayload)
+    const { revenue, revenueType, productId, quantity, currency } = ecomPayload
+      ? ecomDataMap(event.name, ecomPayload)
+      : payload
 
     const eventData = {
       event_type: pageview ? 'pageview' : eventType,
@@ -78,12 +80,11 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(transaction ?? {
-        ...(payload.revenue && { revenue: payload.revenue }),
-        ...(payload.revenueType && { revenueType: payload.revenueType }),
-        ...(payload.productId && { productId: payload.productId }),
-        ...(payload.quantity && { quantity: payload.quantity }),
-      }),
+      revenue: ecomPayload ? revenue : revenue || undefined,
+      ...(revenueType && { revenueType }),
+      ...(productId && { productId }),
+      ...(quantity && { quantity }),
+      ...(ecomPayload && { currency }),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -124,8 +125,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       revenue: refund ? -Math.abs(revenue) : revenue,
       revenueType: refund ? 'Refund' : 'Purchase',
       currency: payload.currency,
-      ...(productId && { productId }),
-      ...(quantity && { quantity }),
+      productId,
+      quantity,
     }
   }
 
