@@ -59,7 +59,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       !ecomPayload ||
       event.name === 'Order Completed' ||
       event.name === 'Order Refunded'
-    const { revenue, revenueType } = payload
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -84,8 +83,14 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(canReportRevenue && revenue != null && { revenue }),
-      ...(canReportRevenue && revenueType && { revenueType }),
+      ...(canReportRevenue &&
+        payload.revenue != null && {
+          revenue: payload.revenue,
+        }),
+      ...(canReportRevenue &&
+        payload.revenueType && {
+          revenueType: payload.revenueType,
+        }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
