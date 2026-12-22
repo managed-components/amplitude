@@ -21,7 +21,7 @@ const getDeviceId = (event: MCEvent) => {
   return deviceId
 }
 
-// Get the stored session ID or start a new session if it is missing or expired.
+// Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
 // https://github.com/managed-components/amplitude/issues/23
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
