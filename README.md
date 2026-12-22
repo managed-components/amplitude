@@ -62,14 +62,14 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-This MC reports revenue only for these two types of Ecommerce events.
+This MC therefore, reports revenue for two types of Ecommerce events:
 
 1. Order Completed
 2. Order Refunded
 
 You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
 
-1. `revenue`, `total` or `value`, in that order of precedence.
+1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `total` and so on)
 2. `products` - an array of products and their details
 
 So for example, in WebCM the following snippet:
