@@ -69,7 +69,7 @@ This MC reports revenue only for these [Zaraz ecommerce events](https://develope
 
 Use the exact event name in `name` to report revenue. You can send the following properties:
 
-1. The MC uses `revenue` (including zero), then `total`, then `value`. [Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) expects negative revenue for refunds.
+1. The MC uses `revenue || total || value`. [Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) expects negative revenue for refunds.
 2. `products` - an array of products and their details
 
 So for example, in WebCM the following snippet:
