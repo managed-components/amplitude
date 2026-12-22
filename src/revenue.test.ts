@@ -65,7 +65,12 @@ it('preserves the transaction mapping on ordinary events', async () => {
     'event',
     Object.freeze({ ...event, currency: 'USD', eu_data: true })
   )
+  await emit('event', { event_type: 'renewal', revenue: 0 })
+  await emit('event', { event_type: 'renewal' })
+
   expect(events[0]).toMatchObject(event)
   expect(events[0].event_properties).toHaveProperty('currency', 'USD')
   expect(events[0]).not.toHaveProperty('currency')
+  expect(events[1].revenue).toBe(0)
+  expect(events[2]).not.toHaveProperty('revenue')
 })
