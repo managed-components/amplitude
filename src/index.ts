@@ -84,11 +84,14 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         insert_id: payload.insert_id,
       }),
       ...(ecomPayload
-        ? reportOrder && { revenue: refund ? -Math.abs(revenue) : revenue }
-        : payload.revenue && { revenue: payload.revenue }),
-      ...(ecomPayload
-        ? reportOrder && { revenueType: refund ? 'Refund' : 'Purchase' }
-        : payload.revenueType && { revenueType: payload.revenueType }),
+        ? reportOrder && {
+            revenue: refund ? -Math.abs(revenue) : revenue,
+            revenueType: refund ? 'Refund' : 'Purchase',
+          }
+        : {
+            ...(payload.revenue && { revenue: payload.revenue }),
+            ...(payload.revenueType && { revenueType: payload.revenueType }),
+          }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
