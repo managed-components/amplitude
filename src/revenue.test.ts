@@ -24,7 +24,8 @@ it.each([
 it.each([
   ['Order Completed', { revenue: 25, total: 30 }, 25, 'Purchase'],
   ['Order Completed', { revenue: '25' }, '25', 'Purchase'],
-  ['Order Completed', { revenue: 0, total: 30 }, 30, 'Purchase'],
+  ['Order Completed', { revenue: 0, total: 30 }, 0, 'Purchase'],
+  ['Order Completed', { total: 0, value: 25 }, 0, 'Purchase'],
   ['Order Completed', { total: 30, value: 25 }, 30, 'Purchase'],
   ['Order Refunded', { value: 10 }, 10, 'Refund'],
   ['Order Refunded', { revenue: -10 }, -10, 'Refund'],

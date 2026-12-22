@@ -81,7 +81,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...((!ecomPayload ||
         event.name === 'Order Completed' ||
         event.name === 'Order Refunded') && {
-        ...(payload.revenue && { revenue: payload.revenue }),
+        ...((payload.revenue || ecomPayload?.revenue === 0) && {
+          revenue: payload.revenue,
+        }),
         ...(payload.revenueType && { revenueType: payload.revenueType }),
       }),
       ...(payload.productId && { productId: payload.productId }),
@@ -116,7 +118,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         (sum: any, product: any) => sum + parseInt(product.quantity, 10),
         0
       )
-      payload.revenue = payload.revenue || payload.total || payload.value
+      payload.revenue = payload.revenue ?? payload.total ?? payload.value
       if (name === 'Order Completed') payload.revenueType = 'Purchase'
       else if (name === 'Order Refunded') payload.revenueType = 'Refund'
     }
