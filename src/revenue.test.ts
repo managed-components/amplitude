@@ -45,6 +45,6 @@ it('maps ordinary event revenue and revenueType independently', async () => {
 
   expect(events[0]).toMatchObject(event)
   expect(events[0]).not.toHaveProperty('revenueType')
-  expect(events[1]).not.toHaveProperty('revenue')
+  expect(events[1].revenue).toBe(0)
   expect(events[1].revenueType).toBe('Recurring')
 })

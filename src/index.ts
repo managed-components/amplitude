@@ -60,7 +60,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       event.name === 'Order Completed' ||
       event.name === 'Order Refunded'
     const { revenue, revenueType } = payload
-    const hasRevenue = Boolean(revenue) || ecomPayload?.revenue === 0
+    const hasRevenue = revenue != null
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
