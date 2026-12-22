@@ -54,6 +54,14 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
+    // https://github.com/managed-components/amplitude/issues/21
+    const canReportRevenue =
+      !ecomPayload ||
+      event.name === 'Order Completed' ||
+      event.name === 'Order Refunded'
+    const { revenue, revenueType } = payload
+    const hasRevenue = Boolean(revenue) || ecomPayload?.revenue === 0
+
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -77,15 +85,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      // https://github.com/managed-components/amplitude/issues/21
-      ...((!ecomPayload ||
-        event.name === 'Order Completed' ||
-        event.name === 'Order Refunded') && {
-        ...((payload.revenue || ecomPayload?.revenue === 0) && {
-          revenue: payload.revenue,
-        }),
-        ...(payload.revenueType && { revenueType: payload.revenueType }),
-      }),
+      ...(canReportRevenue && hasRevenue && { revenue }),
+      ...(canReportRevenue && revenueType && { revenueType }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
