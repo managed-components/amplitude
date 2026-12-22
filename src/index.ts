@@ -58,9 +58,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const refund = event.name === 'Order Refunded'
     const revenue = payload.revenue ?? payload.total ?? payload.value
     const reportOrder =
-      ecomPayload &&
-      (refund || event.name === 'Order Completed') &&
-      Number.isFinite(revenue)
+      (refund || event.name === 'Order Completed') && Number.isFinite(revenue)
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -85,15 +83,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(!ecomPayload && payload.revenue && { revenue: payload.revenue }),
-      ...(!ecomPayload &&
-        payload.revenueType && {
-          revenueType: payload.revenueType,
-        }),
-      ...(reportOrder && {
-        revenue: refund ? -Math.abs(revenue) : revenue,
-        revenueType: refund ? 'Refund' : 'Purchase',
-      }),
+      ...(ecomPayload
+        ? reportOrder && { revenue: refund ? -Math.abs(revenue) : revenue }
+        : payload.revenue && { revenue: payload.revenue }),
+      ...(ecomPayload
+        ? reportOrder && { revenueType: refund ? 'Refund' : 'Purchase' }
+        : payload.revenueType && { revenueType: payload.revenueType }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
