@@ -54,6 +54,12 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
+    // https://github.com/managed-components/amplitude/issues/21
+    const reportRevenue =
+      !ecomPayload ||
+      (payload.revenue != null &&
+        (event.name === 'Order Completed' || event.name === 'Order Refunded'))
+
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
       ...(userId && {
@@ -77,9 +83,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(payload.revenue && { revenue: payload.revenue }),
-      ...(payload.revenueType && { revenueType: payload.revenueType }),
-      ...(payload.productId && { productId: payload.productId }),
+      ...(reportRevenue && { revenue: payload.revenue ?? undefined }),
+      ...(reportRevenue && { revenueType: payload.revenueType || undefined }),
+      ...(reportRevenue && { productId: payload.productId || undefined }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
 
@@ -111,7 +117,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         (sum: any, product: any) => sum + parseInt(product.quantity, 10),
         0
       )
-      payload.revenue = payload.revenue || payload.total || payload.value
+      payload.revenue = payload.revenue ?? payload.total ?? payload.value
       if (name === 'Order Completed') payload.revenueType = 'Purchase'
       else if (name === 'Order Refunded') payload.revenueType = 'Refund'
     }
