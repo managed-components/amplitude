@@ -22,15 +22,18 @@ const getDeviceId = (event: MCEvent) => {
 }
 
 // Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
-
-const getSessionId = (event: MCEvent) => {
+// https://github.com/managed-components/amplitude/issues/23
+const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
-  let sessionId = client.get('session_id')
-  if (!sessionId) {
-    sessionId = new Date().getTime().toString()
-    client.set('session_id', sessionId, { scope: 'session' })
-  }
-  return sessionId
+  const sessionId = client.get('session_id') || Date.now().toString()
+
+  // https://managedcomponents.dev/specs/client/set/
+  client.set(
+    'session_id',
+    sessionId,
+    sessionTimeout > 0 ? { expiry: sessionTimeout } : { scope: 'session' }
+  )
+  return Number(sessionId)
 }
 
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
@@ -42,6 +45,8 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
+  const sessionTimeout = parseInt(settings.session_timeout, 10)
+
   const getEventData = (
     event: MCEvent,
     pageview: boolean,
@@ -65,7 +70,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: getSessionId(event),
+      session_id: getSessionId(event, sessionTimeout),
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
