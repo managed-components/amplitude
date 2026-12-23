@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { setup, start } from './test-utils'
 
-it.each([{}, { dataLayerIdentity: false }])(
+it.each([{}, { data_layer_identity: false }])(
   'keeps sharing off for %j',
   async settings => {
     const { emit, events, window } = await setup(settings)
@@ -12,7 +12,7 @@ it.each([{}, { dataLayerIdentity: false }])(
 )
 
 it('shares the IDs on every pageview even when they are unchanged', async () => {
-  const { emit, events, window } = await setup({ dataLayerIdentity: true })
+  const { emit, events, window } = await setup({ data_layer_identity: true })
   await emit('pageview')
   expect(events).toHaveLength(1)
   expect(events[0].device_id).toBeTruthy()
@@ -29,8 +29,8 @@ it('shares the IDs on every pageview even when they are unchanged', async () => 
 
 it('shares a returning device and its new session under the configured name', async () => {
   const { emit, storage, window } = await setup({
-    dataLayerIdentity: true,
-    dataLayerEventName: 'analytics_ready',
+    data_layer_identity: true,
+    data_layer_event_name: 'analytics_ready',
   })
   storage.set('device_id', 'returning-device')
   await emit('pageview')
@@ -43,7 +43,7 @@ it('shares a returning device and its new session under the configured name', as
 })
 
 it('sends regular and ecommerce events without sharing IDs', async () => {
-  const { emit, events, window } = await setup({ dataLayerIdentity: true })
+  const { emit, events, window } = await setup({ data_layer_identity: true })
   await emit('event', { event_type: 'amplitude_identity_ready' })
   await emit('ecommerce', { products: [] }, 'Checkout Started')
   expect(events.map(event => event.event_type)).toEqual([
@@ -54,7 +54,7 @@ it('sends regular and ecommerce events without sharing IDs', async () => {
 })
 
 it('shares a pageview device override without storing it', async () => {
-  const { emit, window, storage } = await setup({ dataLayerIdentity: true })
+  const { emit, window, storage } = await setup({ data_layer_identity: true })
   await emit('pageview', { device_id: 'pageview-device' })
 
   expect(storage.has('device_id')).toBe(false)
@@ -65,7 +65,7 @@ it('shares a pageview device override without storing it', async () => {
 })
 
 it('preserves native delivery when script permission is denied', async () => {
-  const { emit, events, client } = await setup({ dataLayerIdentity: true })
+  const { emit, events, client } = await setup({ data_layer_identity: true })
   client.execute = () => false
   await emit('pageview')
   expect(events).toHaveLength(1)

@@ -124,9 +124,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     sendEvent(eventData, isEUEndpoint)
 
     // https://github.com/managed-components/amplitude/issues/20
-    if (settings.dataLayerIdentity) {
+    if (settings.data_layer_identity) {
       const message = JSON.stringify({
-        event: settings.dataLayerEventName || 'amplitude_identity_ready',
+        event: settings.data_layer_event_name || 'amplitude_identity_ready',
         amplitude_identity: {
           deviceId: eventData.device_id,
           sessionId: Number(eventData.session_id),
