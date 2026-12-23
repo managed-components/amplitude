@@ -45,7 +45,7 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
-  const sessionTimeout = parseInt(settings.sessionTimeout, 10)
+  const sessionTimeout = parseInt(settings.session_timeout, 10)
 
   const getEventData = (
     event: MCEvent,

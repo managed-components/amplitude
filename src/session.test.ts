@@ -4,7 +4,9 @@ import { setup, start, minute } from './test-utils'
 describe('Session inactivity', () => {
   it('refreshes the session until storage expires it at the timeout', async () => {
     const sessionTimeout = 5 * minute
-    const { emit, events, client, storage } = await setup({ sessionTimeout })
+    const { emit, events, client, storage } = await setup({
+      session_timeout: sessionTimeout,
+    })
     const save = client.set
     let expiry: ReturnType<typeof setTimeout>
     client.set = (key, value, options) => {
@@ -38,7 +40,7 @@ describe('Session inactivity', () => {
     })
   })
 
-  it('keeps session scope when sessionTimeout is unset', async () => {
+  it('keeps session scope when session_timeout is unset', async () => {
     const { emit, client, events } = await setup()
     const set = vi.spyOn(client, 'set')
     await emit('pageview')
