@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` identifies a known user in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) nests ecommerce fields under `payload.ecommerce`. Reading only `payload.user_id` missed IDs supplied solely in that nested object ([#22](https://github.com/managed-components/amplitude/issues/22)). The component [prefers an explicit top-level ID](src/user-id.test.ts), falls back to the nested ID and omits the native field when neither is supplied.
+`user_id` Identifies a known user in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) nests ecommerce fields under `payload.ecommerce`. Reading only `payload.user_id` missed IDs supplied solely in that nested object ([#22](https://github.com/managed-components/amplitude/issues/22)). The component [prefers an explicit top-level ID](src/user-id.test.ts), falls back to the nested ID and omits the native field when neither is supplied.
 
 ---
 
