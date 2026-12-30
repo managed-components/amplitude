@@ -81,7 +81,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.revenueType && { revenueType: payload.revenueType }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
+      // Currency conversion uses the native field, separate from event_properties.currency.
       // https://github.com/managed-components/amplitude/issues/18
+      // https://amplitude.com/docs/data/currency-conversion#enabling-conversion
       ...(payload.currency && { currency: payload.currency }),
     }
 

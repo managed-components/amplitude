@@ -60,7 +60,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `currency`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
+The component [copies the supplied currency](src/currency.test.ts) to the [HTTP V2 `currency` field](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and retains `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). Use an uppercase three-letter currency code. [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) also requires revenue or price.
 
 This MC therefore, supports two types of Ecommerce events:
 
@@ -105,13 +105,16 @@ webcm.track('ecommerce', {
 })
 ```
 
-Will result in sending these Event Properties:
+For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the [event mapper](src/index.ts) sends the following top-level [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). The product prices remain in `event_properties.products`.
 
-- `$currency`: `USD`
-- `$price`: `25.0`
-- `$productId`: `1111product,2222product`
-- `$quantity`: `4`
-- `$revenue`: `25.0`
-- `$revenueType`: `Purchase`
+```json
+{
+  "currency": "USD",
+  "productId": "1111product,2222product",
+  "quantity": 4,
+  "revenue": 25,
+  "revenueType": "Purchase"
+}
+```
 
 ---
