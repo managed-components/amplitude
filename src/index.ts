@@ -122,6 +122,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       else if (name === 'Order Refunded') {
         payload.revenueType = 'Refund'
         if (typeof payload.revenue === 'number') {
+          // Amplitude deducts refunds only when the amount is negative.
+          // https://github.com/managed-components/amplitude/issues/30
+          // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
           payload.revenue = -Math.abs(payload.revenue)
         }
       }

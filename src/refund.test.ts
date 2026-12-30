@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { setup } from './test-utils'
 
+// Refund regression cases for https://github.com/managed-components/amplitude/issues/30
+// https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 const order = {
   order_id: 'order-1',
   refund_id: 'refund-1',
@@ -38,6 +40,8 @@ it('omits refund revenue and its native type without an amount', async () => {
   expect(events[0].event_properties).not.toHaveProperty('revenue')
 })
 
+// Checkout regression from https://github.com/managed-components/amplitude/issues/21
+// https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
 it('keeps a checkout quote out of native revenue', async () => {
   const { emit, events } = await setup()
   await emit(

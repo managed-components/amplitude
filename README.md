@@ -67,11 +67,11 @@ This MC therefore, supports two types of Ecommerce events:
 1. Order Completed
 2. Order Refunded
 
-For `Order Refunded`, you can supply the amount returned as a positive or negative number. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and preserves zero. The original `total`, `value` and product prices stay unchanged.
+For `Order Refunded`, the component uses the first non-null [Zaraz amount](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) in this order — `revenue`, `total`, then `value`. A positive refund would inflate sales ([#30](https://github.com/managed-components/amplitude/issues/30)). Supply either sign. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys), preserves zero and leaves `total`, `value` and product prices unchanged. See the [refund tests](src/refund.test.ts).
 
 You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
 
-1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
+1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `total` and so on)
 2. `products` - an array of products and their details
 
 So for example, in WebCM the following snippet:
