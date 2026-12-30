@@ -97,7 +97,7 @@ webcm.track('ecommerce', {
       product_id: '2222product',
       sku: '5678',
       name: 'T-shirt',
-      price: 5,
+      price: 2.5,
       quantity: 2,
       category: 'T-shirts',
     },
@@ -105,7 +105,7 @@ webcm.track('ecommerce', {
 })
 ```
 
-For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the [event mapper](src/index.ts) sends the following top-level [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). The product prices remain in `event_properties.products`.
+The items cost 25 USD. Shipping and tax bring the total to 30 USD. For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the [event mapper](src/index.ts) sends the following top-level [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). The product prices remain in `event_properties.products`.
 
 ```json
 {
