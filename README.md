@@ -62,12 +62,14 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-This MC therefore, supports two types of Ecommerce events:
+For completed orders and refunds, the component checks the [Zaraz fields](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) in the order `revenue`, `total`, `value` and uses the first non-null amount, including zero. For `Checkout Started`, it [preserves the original quote and any explicit revenue](src/revenue.test.ts) in `event_properties` without [deriving revenue from the quote](https://github.com/managed-components/amplitude/issues/21#issuecomment-8231815520).
+
+[Amplitude’s checkout guide](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec) distinguishes a cart quote from a sale. To prevent a quote from counting as revenue ([#21](https://github.com/managed-components/amplitude/issues/21)), the component reports [native ecommerce revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) only for the two events below.
 
 1. Order Completed
-2. Order Refunded
+2. Order Refunded ([Amplitude expects a negative amount](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys))
 
-For `Order Refunded`, the component uses the first non-null [Zaraz amount](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) in this order — `revenue`, `total`, then `value`. A positive refund would inflate sales ([#30](https://github.com/managed-components/amplitude/issues/30)). Supply either sign. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys), preserves zero and leaves `total`, `value` and product prices unchanged. See the [refund tests](src/refund.test.ts).
+A positive refund would inflate sales ([#30](https://github.com/managed-components/amplitude/issues/30)). Supply either sign. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys), preserves zero and leaves `total`, `value` and product prices unchanged. See the [refund tests](src/refund.test.ts).
 
 You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
 

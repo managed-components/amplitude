@@ -41,6 +41,14 @@ const getEventId = (event: MCEvent) => {
   client.set('event_id', eventId.toString(), { scope: 'infinite' })
 }
 
+// https://github.com/managed-components/amplitude/issues/21
+// https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
+const getEcommerceRevenueType = (name: MCEvent['name']) => {
+  if (name === 'Order Completed') return 'Purchase'
+  if (name === 'Order Refunded') return 'Refund'
+  return undefined
+}
+
 export default async function (manager: Manager, settings: ComponentSettings) {
   const getEventData = (
     event: MCEvent,
@@ -54,11 +62,21 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
-    // https://github.com/managed-components/amplitude/issues/21
+    const revenueType = ecomPayload
+      ? getEcommerceRevenueType(event.name)
+      : undefined
+    if (revenueType !== undefined) {
+      payload.revenueType = revenueType
+      payload.revenue ??= payload.total ?? payload.value
+      if (revenueType === 'Refund' && typeof payload.revenue === 'number') {
+        // Amplitude deducts refunds only when the amount is negative.
+        // https://github.com/managed-components/amplitude/issues/30
+        // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+        payload.revenue = -Math.abs(payload.revenue)
+      }
+    }
     const reportRevenue =
-      !ecomPayload ||
-      (payload.revenue != null &&
-        (event.name === 'Order Completed' || event.name === 'Order Refunded'))
+      !ecomPayload || (revenueType !== undefined && payload.revenue != null)
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -101,8 +119,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
-
   const ecomDataMap = (event: MCEvent) => {
     const { type, name } = event
     let { payload } = event
@@ -117,17 +133,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
         (sum: any, product: any) => sum + parseInt(product.quantity, 10),
         0
       )
-      payload.revenue = payload.revenue ?? payload.total ?? payload.value
-      if (name === 'Order Completed') payload.revenueType = 'Purchase'
-      else if (name === 'Order Refunded') {
-        payload.revenueType = 'Refund'
-        if (typeof payload.revenue === 'number') {
-          // Amplitude deducts refunds only when the amount is negative.
-          // https://github.com/managed-components/amplitude/issues/30
-          // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
-          payload.revenue = -Math.abs(payload.revenue)
-        }
-      }
     }
     return payload
   }
