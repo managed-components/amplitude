@@ -41,6 +41,24 @@ const getEventId = (event: MCEvent) => {
   client.set('event_id', eventId.toString(), { scope: 'infinite' })
 }
 
+// https://github.com/managed-components/amplitude/issues/21
+// https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
+const getEcommerceRevenueType = (name: MCEvent['name']) => {
+  if (name === 'Order Completed') return 'Purchase'
+  if (name === 'Order Refunded') return 'Refund'
+  return undefined
+}
+
+// https://github.com/managed-components/amplitude/issues/31
+// https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+const getQuantity = (value: unknown) => {
+  const quantity =
+    typeof value === 'string' && value.trim() ? Number(value) : value
+  return typeof quantity === 'number' && Number.isSafeInteger(quantity)
+    ? quantity
+    : undefined
+}
+
 export default async function (manager: Manager, settings: ComponentSettings) {
   const getEventData = (
     event: MCEvent,
@@ -53,6 +71,22 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     // eventData builds the eventData object to be used in the request body
     const userId = getUserId(event)
     delete payload.eu_data
+
+    const revenueType = ecomPayload
+      ? getEcommerceRevenueType(event.name)
+      : undefined
+    if (revenueType !== undefined) {
+      payload.revenueType = revenueType
+      payload.revenue ??= payload.total ?? payload.value
+      if (revenueType === 'Refund' && typeof payload.revenue === 'number') {
+        // Amplitude deducts refunds only when the amount is negative.
+        // https://github.com/managed-components/amplitude/issues/30
+        // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+        payload.revenue = -Math.abs(payload.revenue)
+      }
+    }
+    const reportRevenue =
+      !ecomPayload || (revenueType !== undefined && payload.revenue != null)
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -77,10 +111,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(payload.revenue && { revenue: payload.revenue }),
-      ...(payload.revenueType && { revenueType: payload.revenueType }),
-      ...(payload.productId && { productId: payload.productId }),
-      ...(payload.quantity && { quantity: payload.quantity }),
+      ...(reportRevenue && { revenue: payload.revenue ?? undefined }),
+      ...(reportRevenue && { revenueType: payload.revenueType || undefined }),
+      ...(reportRevenue && { productId: payload.productId || undefined }),
+      quantity: getQuantity(payload.quantity),
     }
 
     for (const [key, value] of Object.entries(payload)) {
@@ -106,16 +140,24 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       // https://github.com/managed-components/amplitude/issues/31
       // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
       const { products } = payload
-      const items =
-        Array.isArray(products) && products.length ? products : undefined
-      payload.productId ??= items?.map(product => product.product_id).join()
-      payload.quantity ??= items?.reduce(
-        (sum, product) => sum + parseInt(product.quantity, 10),
-        0
-      )
-      payload.revenue = payload.revenue || payload.total || payload.value
-      if (name === 'Order Completed') payload.revenueType = 'Purchase'
-      else if (name === 'Order Refunded') payload.revenueType = 'Refund'
+      if (Array.isArray(products) && products.length) {
+        const ids = products.map(product => product?.product_id)
+        if (
+          ids.every(id =>
+            typeof id === 'string' ? id.trim() : Number.isSafeInteger(id)
+          )
+        ) {
+          payload.productId ??= ids.join()
+        }
+
+        // https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-list-viewed
+        const quantities = products.map(product =>
+          getQuantity(product?.quantity)
+        )
+        if (quantities.every((value): value is number => value !== undefined)) {
+          payload.quantity ??= quantities.reduce((sum, value) => sum + value, 0)
+        }
+      }
     }
     return payload
   }
