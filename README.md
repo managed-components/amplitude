@@ -18,7 +18,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Share Device and Session IDs `boolean` _optional_
 
-`data_layer_identity` Enable this setting to push the event’s [device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load) to the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview. This setting is off by default. Reusing the event’s IDs avoids a separate storage read that can return an incomplete pair ([#20](https://github.com/managed-components/amplitude/issues/20)).
+`data_layer_identity` Enable this setting to push the event’s [device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load) to the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview. Sharing is off by default. Only boolean `true` and the [string setting](https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121) `"true"` enable it. Reusing the event’s IDs avoids a separate storage read that can return an incomplete pair ([#20](https://github.com/managed-components/amplitude/issues/20)).
 
 Sharing requires the Pageviews action and [script permission](https://managedcomponents.dev/specs/manifest/permissions/) for [`client.execute()`](https://managedcomponents.dev/specs/client/execute/). See the [identity tests](src/identity.test.ts) for the message format and behavior when the client declines execution.
 

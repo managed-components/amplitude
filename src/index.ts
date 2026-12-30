@@ -118,6 +118,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return payload
   }
 
+  const { data_layer_identity } = settings
+  const shareIdentity =
+    data_layer_identity === true || data_layer_identity === 'true'
+
   manager.addEventListener('pageview', async event => {
     const isEUEndpoint = !!event.payload.eu_data
     const eventData = getEventData(event, true)
@@ -126,7 +130,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     // A separate browser action can read storage before both IDs are available.
     // https://github.com/managed-components/amplitude/issues/20
     // https://managedcomponents.dev/specs/client/execute/
-    if (settings.data_layer_identity) {
+    if (shareIdentity) {
       const message = JSON.stringify({
         event: settings.data_layer_event_name || 'amplitude_identity',
         amplitude_identity: {

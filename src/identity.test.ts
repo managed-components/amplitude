@@ -4,15 +4,18 @@ import { setup, start } from './test-utils'
 // https://github.com/managed-components/amplitude/issues/20
 // https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load
 // https://developers.google.com/tag-platform/tag-manager/datalayer
-it.each([{}, { data_layer_identity: false }])(
-  'keeps sharing off for %j',
-  async settings => {
-    const { emit, events, window } = await setup(settings)
-    await emit('pageview')
-    expect(events).toHaveLength(1)
-    expect(window.dataLayer).toHaveLength(0)
-  }
-)
+// https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121
+it.each([
+  {},
+  { data_layer_identity: false },
+  { data_layer_identity: 'false' },
+  { data_layer_identity: '0' },
+])('keeps sharing off for %j', async settings => {
+  const { emit, events, window } = await setup(settings)
+  await emit('pageview')
+  expect(events).toHaveLength(1)
+  expect(window.dataLayer).toHaveLength(0)
+})
 
 it('shares the IDs on every pageview even when they are unchanged', async () => {
   const { emit, events, window } = await setup({ data_layer_identity: true })
@@ -32,7 +35,7 @@ it('shares the IDs on every pageview even when they are unchanged', async () => 
 
 it('shares a returning device and its new session under the configured name', async () => {
   const { emit, storage, window } = await setup({
-    data_layer_identity: true,
+    data_layer_identity: 'true',
     data_layer_event_name: 'analytics_ready',
   })
   storage.set('device_id', 'returning-device')
