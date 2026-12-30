@@ -24,7 +24,7 @@ Sharing requires the Pageviews action and [script permission](https://managedcom
 
 #### Data Layer Event Name `string` _optional_
 
-`data_layer_event_name` Use this field to set the [data layer event name](https://developers.google.com/tag-platform/tag-manager/datalayer). The [component default](src/index.ts) is `amplitude_identity_ready`.
+`data_layer_event_name` Use this field to set the [data layer event name](https://developers.google.com/tag-platform/tag-manager/datalayer). The [component default](src/index.ts) is `amplitude_identity`.
 
 #### EU Data Residency `boolean` _optional_
 

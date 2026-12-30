@@ -21,7 +21,7 @@ it('shares the IDs on every pageview even when they are unchanged', async () => 
   expect(events[0].device_id).toBeTruthy()
   expect(Number(events[0].session_id)).toBe(start)
   const message = {
-    event: 'amplitude_identity_ready',
+    event: 'amplitude_identity',
     amplitude_identity: { deviceId: events[0].device_id, sessionId: start },
   }
   expect(window.dataLayer).toEqual([message])
@@ -47,10 +47,10 @@ it('shares a returning device and its new session under the configured name', as
 
 it('sends regular and ecommerce events without sharing IDs', async () => {
   const { emit, events, window } = await setup({ data_layer_identity: true })
-  await emit('event', { event_type: 'amplitude_identity_ready' })
+  await emit('event', { event_type: 'amplitude_identity' })
   await emit('ecommerce', { products: [] }, 'Checkout Started')
   expect(events.map(event => event.event_type)).toEqual([
-    'amplitude_identity_ready',
+    'amplitude_identity',
     'Checkout Started',
   ])
   expect(window.dataLayer).toHaveLength(0)

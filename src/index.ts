@@ -128,7 +128,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     // https://managedcomponents.dev/specs/client/execute/
     if (settings.data_layer_identity) {
       const message = JSON.stringify({
-        event: settings.data_layer_event_name || 'amplitude_identity_ready',
+        event: settings.data_layer_event_name || 'amplitude_identity',
         amplitude_identity: {
           deviceId: eventData.device_id,
           sessionId: Number(eventData.session_id),
