@@ -16,6 +16,10 @@ it('uses the ecommerce user ID when the top-level ID is missing', async () => {
     user_id: 'nested',
     user_properties: { id: 'nested' },
   })
-  expect(events[1].user_id).toBe('direct')
+  expect(events[1]).toMatchObject({
+    user_id: 'direct',
+    user_properties: { id: 'direct' },
+  })
   expect(events[2]).not.toHaveProperty('user_id')
+  expect(events[2].user_properties).not.toHaveProperty('id')
 })
