@@ -72,7 +72,7 @@ You should use exactly these and send them as the `name` property for ecommerce 
 1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
 2. `products` - an array of products and their details
 
-The `products` array is optional. When it is absent or empty, the component sends the event without deriving a product ID or quantity.
+The component accepts events without a [Zaraz `products` list](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters). [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) makes `productId` and `quantity` optional. Requiring line items prevented the component from sending order events ([#31](https://github.com/managed-components/amplitude/issues/31)). It now [derives missing product fields only from a nonempty list](src/products.test.ts).
 
 So for example, in WebCM the following snippet:
 

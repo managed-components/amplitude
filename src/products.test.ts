@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
 import { setup } from './test-utils'
 
+// Product aggregation regression cases for https://github.com/managed-components/amplitude/issues/31
+// https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters
+// https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 it.each([{}, { products: [] }])(
   'sends a cancellation without line items for %j',
   async fields => {

@@ -95,8 +95,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return eventData
   }
 
-  // maps ecommerce data: ampliteude handles only transaction data (order completed/Refunded), the rest of the events will be just added to the event_properties object like any other event, but without the need for triggers)
-
   const ecomDataMap = (event: MCEvent) => {
     const { type, name } = event
     let { payload } = event
@@ -104,6 +102,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     delete payload.ecommerce
     if (type === 'ecommerce') {
       payload.event_type = name
+      // An order without line items still has a valid event to send.
+      // https://github.com/managed-components/amplitude/issues/31
+      // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
       const { products } = payload
       const items =
         Array.isArray(products) && products.length ? products : undefined
