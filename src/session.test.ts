@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { setup, start, minute } from './test-utils'
 
+// https://github.com/managed-components/amplitude/issues/23
+// https://managedcomponents.dev/specs/client/set/
+// https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 describe('Session inactivity', () => {
   it('refreshes the session until storage expires it at the timeout', async () => {
     const sessionTimeout = 5 * minute
