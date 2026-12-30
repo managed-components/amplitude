@@ -1,7 +1,7 @@
 import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
 import UAParser from 'ua-parser-js'
 
-// Get the user ID stored in the client, if it does not exist, then do not set it.
+// The caller supplies the user ID independently of the generated device ID.
 const getUserId = (event: MCEvent): string | null => {
   const userId = event.payload.user_id
   if (!userId) {
@@ -50,8 +50,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload ? ecomPayload : event.payload
-    // eventData builds the eventData object to be used in the request body
+    // WebCM nests ecommerce fields. Keep an explicit top-level user ID first.
     // https://github.com/managed-components/amplitude/issues/22
+    // https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135
     const userId = getUserId(event) ?? payload.user_id
     delete payload.eu_data
 
