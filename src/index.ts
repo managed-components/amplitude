@@ -89,6 +89,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.quantity && { quantity: payload.quantity }),
     }
 
+    // Checkout quotes remain event properties even when excluded from native revenue.
+    // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
     for (const [key, value] of Object.entries(payload)) {
       if (key.startsWith('user_')) {
         eventData.user_properties[key.substring(5)] = value
