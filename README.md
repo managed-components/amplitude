@@ -60,7 +60,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-The component [copies the supplied currency](src/currency.test.ts) to the [HTTP V2 `currency` field](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and retains `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). Use an uppercase three-letter currency code. [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) also requires revenue or price.
+The component [maps the supplied currency](src/currency.test.ts) to the [HTTP V2 `currency` field](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) in uppercase and preserves the original `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). For example, [Zaraz’s `usd`](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-viewed) becomes `USD` only in the native field. [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) also requires revenue or price.
 
 This MC therefore, supports two types of Ecommerce events:
 

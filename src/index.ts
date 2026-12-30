@@ -71,6 +71,14 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       device_manufacturer: parsedUserAgent.device.vendor,
       device_model: parsedUserAgent.device.model,
       device_id: getDeviceId(event),
+      // Currency conversion uses the native field, separate from event_properties.currency.
+      // https://github.com/managed-components/amplitude/issues/18
+      // https://amplitude.com/docs/data/currency-conversion#enabling-conversion
+      // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+      ...(typeof payload.currency === 'string' &&
+        payload.currency && {
+          currency: payload.currency.toUpperCase(),
+        }),
       ...(payload.app_version && {
         app_version: payload.app_version,
       }),
@@ -81,10 +89,6 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.revenueType && { revenueType: payload.revenueType }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
-      // Currency conversion uses the native field, separate from event_properties.currency.
-      // https://github.com/managed-components/amplitude/issues/18
-      // https://amplitude.com/docs/data/currency-conversion#enabling-conversion
-      ...(payload.currency && { currency: payload.currency }),
     }
 
     for (const [key, value] of Object.entries(payload)) {
