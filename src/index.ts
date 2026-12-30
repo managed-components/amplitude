@@ -89,7 +89,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   const ecomDataMap = (event: MCEvent) => {
     const { type, name } = event
-    // WebCM nests ecommerce fields. Keep an explicit top-level user ID first.
+    // WebCM moves payload.data into ecommerce. Prefer an explicit outer user ID.
     // https://github.com/managed-components/amplitude/issues/22
     // https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135
     const { ecommerce, ...fields } = event.payload

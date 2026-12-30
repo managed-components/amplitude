@@ -20,9 +20,9 @@ This component sends events to [Amplitude HTTP V2](https://amplitude.com/docs/ap
 
 `eu_data` For EU data residency, the project must first be set up inside [Amplitude EU](https://analytics.eu.amplitude.com/signup). Toggle on this field to change the standard endpoint with the EU residency endpoint: `https://api.eu.amplitude.com/2/httpapi`.
 
-#### Minimun Id Length `Integer`, _optional_
+#### Minimum ID Length `Integer`, _optional_
 
-`min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
+`min_id_length` Use an [integer](https://amplitude.com/docs/apis/analytics/http-v2#options) to override the minimum length of user and device IDs. The [component](src/index.ts) forwards this setting unchanged, so supply a number such as `3` instead of the string `"3"`.
 
 ## Fields Description
 
@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` Identifies a known user in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) nests ecommerce fields under `payload.ecommerce`. Reading only `payload.user_id` missed IDs supplied solely in that nested object ([#22](https://github.com/managed-components/amplitude/issues/22)). The component [prefers an explicit top-level ID](src/user-id.test.ts) and falls back to the nested ID. It uses that same value for both `user_id` and `user_properties.id`. If neither ID is supplied, it omits both fields.
+`user_id` Identifies a known user in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) moves the fields in `payload.data` to `payload.ecommerce` and leaves other top-level fields in place. Reading only `payload.user_id` missed IDs supplied solely in that nested object ([#22](https://github.com/managed-components/amplitude/issues/22)). The component [prefers an explicit top-level ID](src/user-id.test.ts) and falls back to the nested ID. It uses that same value for both `user_id` and `user_properties.id`. If neither ID is supplied, it omits both fields.
 
 ---
 
