@@ -14,7 +14,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### API Key `string` _required_
 
-`api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
+`api_key` Enter the [Amplitude project API key](https://amplitude.com/docs/admin/account-management/manage-your-api-keys-and-secret-keys) for the project receiving these events.
 
 #### Share Device and Session IDs `boolean` _optional_
 
@@ -25,6 +25,10 @@ Sharing requires the Pageviews action and [script permission](https://managedcom
 #### Data Layer Event Name `string` _optional_
 
 `data_layer_event_name` Use this field to set the [data layer event name](https://developers.google.com/tag-platform/tag-manager/datalayer). The [component default](src/index.ts) is `amplitude_identity`.
+
+If [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/) is enabled, exclude the configured event name from any All Tracks action that forwards it to Amplitude. Otherwise the identity message can become a separate analytics event ([#19](https://github.com/managed-components/amplitude/issues/19)).
+
+An explicit [`device_id` override](src/identity.test.ts) applies to one event and leaves storage unchanged. To share the same device across actions, use the stored ID or supply the same top-level `device_id` on each action.
 
 #### EU Data Residency `boolean` _optional_
 
