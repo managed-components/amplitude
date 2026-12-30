@@ -69,9 +69,9 @@ For completed orders and refunds, the component checks the [Zaraz fields](https:
 1. Order Completed
 2. Order Refunded ([Amplitude expects a negative amount](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys))
 
-You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
+Set `name` to the [Zaraz ecommerce event name](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events). Other events such as [`Checkout Started`](src/revenue.test.ts) reach Amplitude without recording a sale. An order can include the following fields.
 
-1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `total` and so on)
+1. `revenue`, `total` or `value` for the order amount
 2. `products` - an array of products and their details
 
 So for example, in WebCM the following snippet:
