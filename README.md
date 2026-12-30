@@ -72,6 +72,8 @@ You should use exactly these and send them as the `name` property for ecommerce 
 1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
 2. `products` - an array of products and their details
 
+The `products` array is optional. When it is absent or empty, the component sends the event without deriving a product ID or quantity.
+
 So for example, in WebCM the following snippet:
 
 ```javascript
