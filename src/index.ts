@@ -123,7 +123,9 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const eventData = getEventData(event, true)
     sendEvent(eventData, isEUEndpoint)
 
+    // A separate browser action can read storage before both IDs are available.
     // https://github.com/managed-components/amplitude/issues/20
+    // https://managedcomponents.dev/specs/client/execute/
     if (settings.data_layer_identity) {
       const message = JSON.stringify({
         event: settings.data_layer_event_name || 'amplitude_identity_ready',
