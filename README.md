@@ -26,7 +26,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Session Timeout `Integer`, _optional_
 
-`session_timeout` controls how long the stored session ID survives inactivity ([#23](https://github.com/managed-components/amplitude/issues/23)). Leave it unset for session-scoped storage. Use `1800000` milliseconds to match the [Browser SDK’s default interval](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work). Only events the component receives refresh the [storage expiry](https://managedcomponents.dev/specs/client/set/).
+`session_timeout` Use this field to set the session inactivity timeout in milliseconds ([#23](https://github.com/managed-components/amplitude/issues/23)). Leave it unset for session-scoped storage. Use `1800000` milliseconds to match the [Browser SDK’s default interval](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work). Only events the component receives refresh the [storage expiry](https://managedcomponents.dev/specs/client/set/).
 
 The [session tests](src/session.test.ts) verify that the [numeric start timestamp](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) stays fixed during activity. Once storage removes the key, the next event starts a new session on the same device.
 
