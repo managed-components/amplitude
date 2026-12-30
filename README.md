@@ -67,6 +67,8 @@ This MC therefore, supports two types of Ecommerce events:
 1. Order Completed
 2. Order Refunded
 
+For `Order Refunded`, you can supply the amount returned as a positive or negative number. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) and preserves zero. The original `total`, `value` and product prices stay unchanged.
+
 You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
 
 1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
