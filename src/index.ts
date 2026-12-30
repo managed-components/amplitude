@@ -81,6 +81,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.revenueType && { revenueType: payload.revenueType }),
       ...(payload.productId && { productId: payload.productId }),
       ...(payload.quantity && { quantity: payload.quantity }),
+      // https://github.com/managed-components/amplitude/issues/18
+      ...(payload.currency && { currency: payload.currency }),
     }
 
     for (const [key, value] of Object.entries(payload)) {

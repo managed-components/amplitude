@@ -60,7 +60,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
+Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `currency`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
 This MC therefore, supports two types of Ecommerce events:
 
@@ -107,6 +107,7 @@ webcm.track('ecommerce', {
 
 Will result in sending these Event Properties:
 
+- `$currency`: `USD`
 - `$price`: `25.0`
 - `$productId`: `1111product,2222product`
 - `$quantity`: `4`
