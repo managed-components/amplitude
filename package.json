@@ -10,7 +10,7 @@
     "bundle": "node esbuild.js",
     "build": "run-s test lint typecheck bundle",
     "release": "npm run build && npm version patch && npm publish",
-    "typecheck": "tsc --project tsconfig.build.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "vitest run --globals --passWithNoTests",
     "test:dev": "vitest --globals --passWithNoTests"
   },
