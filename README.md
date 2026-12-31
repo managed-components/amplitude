@@ -26,7 +26,7 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Session Timeout `Integer`, _optional_
 
-`session_timeout` Set the inactivity timeout in milliseconds ([#23](https://github.com/managed-components/amplitude/issues/23)). Leave it unset for session-scoped storage. Use `1800000` to match the [Browser SDK’s default](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work). Each event refreshes the [expiry](https://managedcomponents.dev/specs/client/set/) without changing the [session start](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). After expiry, the [next event](src/session.test.ts) starts a new session.
+`session_timeout` Set the inactivity limit in milliseconds. Each event restarts the timer. After the timeout, the next event starts a new session ([#23](https://github.com/managed-components/amplitude/issues/23)). Use `1800000` to match the [Amplitude Browser SDK’s default of 30 minutes](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work). Leave this field blank to keep the session ID for the [browser session](https://managedcomponents.dev/specs/client/set/).
 
 ## Fields Description
 
