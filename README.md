@@ -6,7 +6,7 @@
 
 ## General Information
 
-This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api-quickstart/). It employs the Fetch API to send server-side requests to Amplitude’s endpoint. The MC assigns a User ID (UUID), Session ID (timestamp at the beginning of a session), and Event ID (counter) to every visitor. It uses the KV storage to save these.
+This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). It employs the Fetch API to send server-side requests to Amplitude’s endpoint. The MC stores device and session IDs on the client. The caller supplies the user ID ([#22](https://github.com/managed-components/amplitude/issues/22)).
 
 ---
 
@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` The `user_id` field is automatically generated with a random string unless it is specifically provided as a parameter with an event. In such cases, the provided value will override the automatically generated one.
+`user_id` Send a [stable, unique ID](https://amplitude.com/docs/data/sources/instrument-track-unique-users) for each signed-in user. Use the same ID across devices and omit it for anonymous visitors. For WebCM ecommerce events, set `user_id` at the top level if you need to override `ecommerce.user_id` ([#22](https://github.com/managed-components/amplitude/issues/22)).
 
 ---
 
