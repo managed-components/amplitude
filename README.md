@@ -54,7 +54,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User ID `string` _optional_
 
-`user_id` Identifies a known user in [Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). For [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) ecommerce events, the [top-level ID takes precedence](src/user-id.test.ts) over `ecommerce.user_id` ([#22](https://github.com/managed-components/amplitude/issues/22)). The component uses the same ID for `user_id` and `user_properties.id` and omits both when no ID is supplied.
+`user_id` Send a [stable, unique ID](https://amplitude.com/docs/data/sources/instrument-track-unique-users) for each signed-in user. Use the same ID across devices and omit it for anonymous visitors. For WebCM ecommerce events, set `user_id` at the top level if you need to override `ecommerce.user_id` ([#22](https://github.com/managed-components/amplitude/issues/22)).
 
 ---
 

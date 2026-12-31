@@ -84,6 +84,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     }
 
     for (const [key, value] of Object.entries(payload)) {
+      // The user_ prefix also maps user_id to user_properties.id.
       if (key.startsWith('user_')) {
         eventData.user_properties[key.substring(5)] = value
       } else if (key.startsWith('groups_')) {
