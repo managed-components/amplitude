@@ -41,14 +41,6 @@ const getEventId = (event: MCEvent) => {
   client.set('event_id', eventId.toString(), { scope: 'infinite' })
 }
 
-// https://github.com/managed-components/amplitude/issues/21
-// https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
-const getEcommerceRevenueType = (name: MCEvent['name']) => {
-  if (name === 'Order Completed') return 'Purchase'
-  if (name === 'Order Refunded') return 'Refund'
-  return undefined
-}
-
 // https://github.com/managed-components/amplitude/issues/31
 // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 const getQuantity = (value: unknown) => {
@@ -72,21 +64,21 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
-    const revenueType = ecomPayload
-      ? getEcommerceRevenueType(event.name)
-      : undefined
-    if (revenueType !== undefined) {
-      payload.revenueType = revenueType
+    // https://github.com/managed-components/amplitude/issues/21
+    // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
+    const purchase = ecomPayload && event.name === 'Order Completed'
+    const refund = ecomPayload && event.name === 'Order Refunded'
+    let reportRevenue = !ecomPayload
+    if (purchase || refund) {
+      payload.revenueType = refund ? 'Refund' : 'Purchase'
       payload.revenue ??= payload.total ?? payload.value
-      if (revenueType === 'Refund' && typeof payload.revenue === 'number') {
-        // Amplitude deducts refunds only when the amount is negative.
-        // https://github.com/managed-components/amplitude/issues/30
-        // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+      // https://github.com/managed-components/amplitude/issues/30
+      // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+      if (refund && typeof payload.revenue === 'number') {
         payload.revenue = -Math.abs(payload.revenue)
       }
+      reportRevenue = payload.revenue != null
     }
-    const reportRevenue =
-      !ecomPayload || (revenueType !== undefined && payload.revenue != null)
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -111,9 +103,11 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(reportRevenue && { revenue: payload.revenue ?? undefined }),
-      ...(reportRevenue && { revenueType: payload.revenueType || undefined }),
-      ...(reportRevenue && { productId: payload.productId || undefined }),
+      ...(reportRevenue && {
+        revenue: payload.revenue ?? undefined,
+        revenueType: payload.revenueType || undefined,
+        productId: payload.productId || undefined,
+      }),
       quantity: getQuantity(payload.quantity),
     }
 
@@ -136,27 +130,22 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     delete payload.ecommerce
     if (type === 'ecommerce') {
       payload.event_type = name
-      // An order without line items still has a valid event to send.
-      // https://github.com/managed-components/amplitude/issues/31
-      // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
       const { products } = payload
-      if (Array.isArray(products) && products.length) {
-        const ids = products.map(product => product?.product_id)
-        if (
-          ids.every(id =>
-            typeof id === 'string' ? id.trim() : Number.isSafeInteger(id)
-          )
-        ) {
-          payload.productId ??= ids.join()
-        }
+      if (!Array.isArray(products) || !products.length) return payload
 
-        // https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-list-viewed
-        const quantities = products.map(product =>
-          getQuantity(product?.quantity)
+      const ids = products.map(product => product?.product_id)
+      if (
+        ids.every(id =>
+          typeof id === 'string' ? id.trim() : Number.isSafeInteger(id)
         )
-        if (quantities.every((value): value is number => value !== undefined)) {
-          payload.quantity ??= quantities.reduce((sum, value) => sum + value, 0)
-        }
+      ) {
+        payload.productId ??= ids.join()
+      }
+
+      // https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-list-viewed
+      const quantities = products.map(product => getQuantity(product?.quantity))
+      if (quantities.every((value): value is number => value !== undefined)) {
+        payload.quantity ??= quantities.reduce((sum, value) => sum + value, 0)
       }
     }
     return payload

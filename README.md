@@ -62,21 +62,15 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-For completed orders and refunds, the component checks the [Zaraz fields](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) in the order `revenue`, `total`, `value` and uses the first non-null amount, including zero. For `Checkout Started`, it [preserves the original quote and any explicit revenue](src/revenue.test.ts) in `event_properties` without [deriving revenue from the quote](https://github.com/managed-components/amplitude/issues/21#issuecomment-8231815520).
-
-[Amplitude’s checkout guide](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec) distinguishes a cart quote from a sale. To prevent a quote from counting as revenue ([#21](https://github.com/managed-components/amplitude/issues/21)), the component reports [native ecommerce revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) only for the two events below.
+This MC reports [ecommerce revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) for two events ([#21](https://github.com/managed-components/amplitude/issues/21)).
 
 1. Order Completed
-2. Order Refunded ([Amplitude expects a negative amount](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys))
+2. Order Refunded — [numeric refunds](src/refund.test.ts) of either sign are sent as [negative revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). Zero stays zero ([#30](https://github.com/managed-components/amplitude/issues/30)).
 
-A positive refund would inflate sales ([#30](https://github.com/managed-components/amplitude/issues/30)). Supply either sign. The component sends [negative revenue to Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys), preserves zero and leaves `total`, `value` and product prices unchanged. See the [refund tests](src/refund.test.ts).
+Use the [Zaraz event name](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events) as `name`. For [Checkout Started](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec), [quotes and explicit amounts](src/revenue.test.ts) stay in `event_properties` without [deriving revenue from the quote](https://github.com/managed-components/amplitude/issues/21#issuecomment-8231815520).
 
-Set `name` to the [Zaraz ecommerce event name](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events). Other events such as [`Checkout Started`](src/revenue.test.ts) reach Amplitude without recording a sale. An order can include the following fields.
-
-1. `revenue`, `total` or `value` for the order amount
-2. `products` - an array of products and their details
-
-The component accepts events without a [Zaraz `products` list](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters). [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) makes `productId` and `quantity` optional. Requiring line items prevented the component from sending order events ([#31](https://github.com/managed-components/amplitude/issues/31)). It [derives each field independently](src/products.test.ts) from a nonempty list. It joins IDs only if every item has an ID and sums quantities only if every item has an integer quantity. [Lists without quantities](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-list-viewed) retain their original products. Explicit `productId` and `quantity` take precedence. Only integer quantities reach the native field. The original value stays in `event_properties`.
+1. `revenue`, `total` or `value` (the first non-null [amount](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), including zero)
+2. `products` - an [optional array](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters) of products ([#31](https://github.com/managed-components/amplitude/issues/31)). Explicit `productId` and `quantity` take precedence. The [mapper](src/products.test.ts) joins IDs only if every item has one and sums [quantities](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-list-viewed) only if every item has a whole quantity. Only integers reach the native `quantity` field.
 
 So for example, in WebCM the following snippet:
 
