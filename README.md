@@ -14,21 +14,17 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### API Key `string` _required_
 
-`api_key` Enter the [Amplitude project API key](https://amplitude.com/docs/admin/account-management/manage-your-api-keys-and-secret-keys) for the project receiving these events.
+`api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
 
 #### Share Device and Session IDs `boolean` _optional_
 
-`data_layer_identity` Enable this setting to push the event’s [device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load) to the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview. Sharing is off by default. Only boolean `true` and the [string setting](https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121) `"true"` enable it. Reusing the event’s IDs avoids a separate storage read that can return an incomplete pair ([#20](https://github.com/managed-components/amplitude/issues/20)).
+`data_layer_identity` Share the [device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load) with the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview ([#20](https://github.com/managed-components/amplitude/issues/20)). Off by default. Enable with `true` or the [string](https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121) `"true"`.
 
-Sharing requires the Pageviews action and [script permission](https://managedcomponents.dev/specs/manifest/permissions/) for [`client.execute()`](https://managedcomponents.dev/specs/client/execute/). See the [identity tests](src/identity.test.ts) for the message format and behavior when the client declines execution.
+Sharing requires the Pageviews action and [script permission](https://managedcomponents.dev/specs/manifest/permissions/) for [`client.execute()`](https://managedcomponents.dev/specs/client/execute/). A [`device_id` override](src/identity.test.ts) affects only that event.
 
 #### Data Layer Event Name `string` _optional_
 
-`data_layer_event_name` Use this field to set the [data layer event name](https://developers.google.com/tag-platform/tag-manager/datalayer). The [component default](src/index.ts) is `amplitude_identity`.
-
-If [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/) is enabled, exclude the configured event name from any All Tracks action that forwards it to Amplitude. Otherwise the identity message can become a separate analytics event ([#19](https://github.com/managed-components/amplitude/issues/19)).
-
-An explicit [`device_id` override](src/identity.test.ts) applies to one event and leaves storage unchanged. To share the same device across actions, use the stored ID or supply the same top-level `device_id` on each action.
+`data_layer_event_name` Override the [default event name](src/index.ts) `amplitude_identity`. With [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/), exclude the configured event name from All Tracks actions forwarding events to Amplitude ([#19](https://github.com/managed-components/amplitude/issues/19)).
 
 #### EU Data Residency `boolean` _optional_
 
