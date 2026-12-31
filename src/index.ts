@@ -41,14 +41,6 @@ const getEventId = (event: MCEvent) => {
   client.set('event_id', eventId.toString(), { scope: 'infinite' })
 }
 
-// https://github.com/managed-components/amplitude/issues/21
-// https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
-const getEcommerceRevenueType = (name: MCEvent['name']) => {
-  if (name === 'Order Completed') return 'Purchase'
-  if (name === 'Order Refunded') return 'Refund'
-  return undefined
-}
-
 export default async function (manager: Manager, settings: ComponentSettings) {
   const getEventData = (
     event: MCEvent,
@@ -62,21 +54,21 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const userId = getUserId(event)
     delete payload.eu_data
 
-    const revenueType = ecomPayload
-      ? getEcommerceRevenueType(event.name)
-      : undefined
-    if (revenueType !== undefined) {
-      payload.revenueType = revenueType
+    // https://github.com/managed-components/amplitude/issues/21
+    // https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec
+    const purchase = ecomPayload && event.name === 'Order Completed'
+    const refund = ecomPayload && event.name === 'Order Refunded'
+    let reportRevenue = !ecomPayload
+    if (purchase || refund) {
+      payload.revenueType = refund ? 'Refund' : 'Purchase'
       payload.revenue ??= payload.total ?? payload.value
-      if (revenueType === 'Refund' && typeof payload.revenue === 'number') {
-        // Amplitude deducts refunds only when the amount is negative.
-        // https://github.com/managed-components/amplitude/issues/30
-        // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+      // https://github.com/managed-components/amplitude/issues/30
+      // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
+      if (refund && typeof payload.revenue === 'number') {
         payload.revenue = -Math.abs(payload.revenue)
       }
+      reportRevenue = payload.revenue != null
     }
-    const reportRevenue =
-      !ecomPayload || (revenueType !== undefined && payload.revenue != null)
 
     const eventData = {
       event_type: pageview ? 'pageview' : payload.event_type,
@@ -101,9 +93,11 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       ...(payload.insert_id && {
         insert_id: payload.insert_id,
       }),
-      ...(reportRevenue && { revenue: payload.revenue ?? undefined }),
-      ...(reportRevenue && { revenueType: payload.revenueType || undefined }),
-      ...(reportRevenue && { productId: payload.productId || undefined }),
+      ...(reportRevenue && {
+        revenue: payload.revenue ?? undefined,
+        revenueType: payload.revenueType || undefined,
+        productId: payload.productId || undefined,
+      }),
       ...(payload.quantity && { quantity: payload.quantity }),
     }
 
