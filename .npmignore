@@ -1,4 +1,5 @@
 src
+coverage
 .eslintrc.js
 .github/workflows/test.yml
 .prettierrc

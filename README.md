@@ -97,7 +97,7 @@ webcm.track('ecommerce', {
       product_id: '2222product',
       sku: '5678',
       name: 'T-shirt',
-      price: 5,
+      price: 2.5,
       quantity: 2,
       category: 'T-shirts',
     },
@@ -105,12 +105,14 @@ webcm.track('ecommerce', {
 })
 ```
 
-Will result in sending these Event Properties:
+The component [uppercases the native `currency` field](src/currency.test.ts) for [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) and preserves the original `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). For example, [Zaraz’s `usd`](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-viewed) becomes `USD`. Conversion requires price or revenue.
 
-- `$price`: `25.0`
-- `$productId`: `1111product,2222product`
-- `$quantity`: `4`
-- `$revenue`: `25.0`
-- `$revenueType`: `Purchase`
+For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the component sends these [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) alongside the original products in `event_properties`.
+
+- `currency` — `USD`
+- `productId` — `1111product,2222product`
+- `quantity` — `4`
+- `revenue` — `25.0`
+- `revenueType` — `Purchase`
 
 ---
