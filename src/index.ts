@@ -26,7 +26,8 @@ const getDeviceId = (event: MCEvent) => {
 // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
   const { client } = event
-  const sessionId = client.get('session_id') || Date.now().toString()
+  const storedSessionId = client.get('session_id')
+  const sessionId = storedSessionId || Date.now().toString()
 
   // https://managedcomponents.dev/specs/client/set/
   client.set(
@@ -34,7 +35,7 @@ const getSessionId = (event: MCEvent, sessionTimeout: number) => {
     sessionId,
     sessionTimeout > 0 ? { expiry: sessionTimeout } : { scope: 'session' }
   )
-  return Number(sessionId)
+  return { sessionId: Number(sessionId), isNewSession: !storedSessionId }
 }
 
 // Get the Event ID stored in the client, add +1 to it, and set the new value in the client
@@ -46,6 +47,11 @@ const getEventId = (event: MCEvent) => {
 }
 
 export default async function (manager: Manager, settings: ComponentSettings) {
+  const { data_layer_identity } = settings
+  // The Worker adapter forwards settings without converting strings to booleans.
+  // https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121
+  const shareIdentity =
+    data_layer_identity === true || data_layer_identity === 'true'
   const sessionTimeout = parseInt(settings.session_timeout, 10)
 
   const getEventData = (
@@ -54,6 +60,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     ecomPayload?: any
   ) => {
     const { client } = event
+    const { sessionId, isNewSession } = getSessionId(event, sessionTimeout)
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload ? ecomPayload : event.payload
     // eventData builds the eventData object to be used in the request body
@@ -71,7 +78,7 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       language: client.language,
       ip: client.ip,
       event_id: getEventId(event),
-      session_id: getSessionId(event, sessionTimeout),
+      session_id: sessionId,
       os_name: parsedUserAgent.os.name,
       os_version: parsedUserAgent.os.version,
       device_manufacturer: parsedUserAgent.device.vendor,
@@ -97,6 +104,25 @@ export default async function (manager: Manager, settings: ComponentSettings) {
       } else {
         eventData.event_properties[key] = value
       }
+    }
+
+    // Share this event's IDs directly. A separate Zaraz action can read stale storage.
+    // https://github.com/managed-components/amplitude/issues/20
+    // https://managedcomponents.dev/specs/client/execute/
+    if (shareIdentity && (pageview || isNewSession)) {
+      const message = JSON.stringify({
+        event: settings.data_layer_event_name || 'amplitude_identity',
+        amplitude_identity: {
+          deviceId: eventData.device_id,
+          sessionId,
+          ...(sessionTimeout > 0 && { sessionTimeout }),
+        },
+      })
+
+      client.execute(`
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(${message});
+      `)
     }
     return eventData
   }
@@ -124,34 +150,10 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     return payload
   }
 
-  const { data_layer_identity } = settings
-  // The Worker adapter forwards settings without converting strings to booleans.
-  // https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121
-  const shareIdentity =
-    data_layer_identity === true || data_layer_identity === 'true'
-
   manager.addEventListener('pageview', async event => {
     const isEUEndpoint = !!event.payload.eu_data
     const eventData = getEventData(event, true)
     sendEvent(eventData, isEUEndpoint)
-
-    // A separate browser action can read storage before both IDs are available.
-    // https://github.com/managed-components/amplitude/issues/20
-    // https://managedcomponents.dev/specs/client/execute/
-    if (shareIdentity) {
-      const message = JSON.stringify({
-        event: settings.data_layer_event_name || 'amplitude_identity',
-        amplitude_identity: {
-          deviceId: eventData.device_id,
-          sessionId: Number(eventData.session_id),
-        },
-      })
-
-      event.client.execute(`
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push(${message});
-      `)
-    }
   })
 
   manager.addEventListener('event', async event => {
