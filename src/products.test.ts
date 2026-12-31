@@ -135,7 +135,7 @@ it('keeps the original quantity and promotes only whole numbers', async () => {
   for (const quantity of [2.5, '2', 0]) {
     await emit('ecommerce', { quantity }, 'Product Added')
   }
-  expect(events[0].event_properties.quantity).toBe(2.5)
+  expect(events[0].event_properties).toMatchObject({ quantity: 2.5 })
   expect(events[0]).not.toHaveProperty('quantity')
   expect(events[1]).toMatchObject({
     quantity: 2,
