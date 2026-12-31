@@ -62,14 +62,14 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
-This MC therefore, supports two types of Ecommerce events:
+This MC reports [ecommerce revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) for two events ([#21](https://github.com/managed-components/amplitude/issues/21)).
 
 1. Order Completed
-2. Order Refunded
+2. Order Refunded — [numeric refunds](src/refund.test.ts) of either sign are sent as [negative revenue](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). Zero stays zero ([#30](https://github.com/managed-components/amplitude/issues/30)).
 
-You should use exactly these and send them as the `name` property for ecommerce to work. Together with each one, you can send the following properties:
+Use the [Zaraz event name](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events) as `name`. For [Checkout Started](https://amplitude.com/docs/data/sources/instrument-checkout-funnel#checkout-event-spec), [quotes and explicit amounts](src/revenue.test.ts) stay in `event_properties` without [deriving revenue from the quote](https://github.com/managed-components/amplitude/issues/21#issuecomment-8231815520).
 
-1. `revenue`, `total` or `value` (the MC will first look for `revenue` and if not found, `value` and so on)
+1. `revenue`, `total` or `value` (the first non-null [amount](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), including zero)
 2. `products` - an array of products and their details
 
 So for example, in WebCM the following snippet:
