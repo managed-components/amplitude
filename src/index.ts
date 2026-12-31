@@ -119,6 +119,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
   }
 
   const { data_layer_identity } = settings
+  // The Worker adapter forwards settings without converting strings to booleans.
+  // https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121
   const shareIdentity =
     data_layer_identity === true || data_layer_identity === 'true'
 

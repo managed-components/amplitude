@@ -18,13 +18,11 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 #### Share Device and Session IDs `boolean` _optional_
 
-`data_layer_identity` Share the [device and session IDs](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load) with the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview ([#20](https://github.com/managed-components/amplitude/issues/20)). Off by default. Enable with `true` or the [string](https://github.com/cloudflare/managed-component-to-cloudflare-worker/blob/ac4adcebf49ecc5fb59851ce268e8cb20af64a24/src/handler.ts#L110-L121) `"true"`.
-
-Sharing requires the Pageviews action and [script permission](https://managedcomponents.dev/specs/manifest/permissions/) for [`client.execute()`](https://managedcomponents.dev/specs/client/execute/). A [`device_id` override](src/identity.test.ts) affects only that event.
+`data_layer_identity` Set to `true` to share device and session IDs with the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview ([#20](https://github.com/managed-components/amplitude/issues/20)). Google Tag Manager can use these IDs to initialize the [Amplitude Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load). Sharing is off by default and requires the **Pageviews** action and [script execution permission](https://managedcomponents.dev/specs/manifest/permissions/). An explicit `device_id` applies only to the current event.
 
 #### Data Layer Event Name `string` _optional_
 
-`data_layer_event_name` Override the [default event name](src/index.ts) `amplitude_identity`. With [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/), exclude the configured event name from All Tracks actions forwarding events to Amplitude ([#19](https://github.com/managed-components/amplitude/issues/19)).
+`data_layer_event_name` When ID sharing is enabled, leave this field blank to use `amplitude_identity` or enter a custom event name. In Google Tag Manager, use the same name for the [Custom Event trigger](https://support.google.com/tagmanager/answer/7679219?hl=en). If [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/) is enabled, exclude this event from **All Tracks** actions that forward events to Amplitude ([#19](https://github.com/managed-components/amplitude/issues/19)).
 
 #### EU Data Residency `boolean` _optional_
 
