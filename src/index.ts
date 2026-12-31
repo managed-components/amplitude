@@ -21,7 +21,7 @@ const getDeviceId = (event: MCEvent) => {
   return deviceId
 }
 
-// Refresh storage on each event while keeping the session start time fixed.
+// Get the session ID stored in the client, if it does not exist, make a new one, save it in the client, and return it.
 // https://github.com/managed-components/amplitude/issues/23
 // https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys
 const getSessionId = (event: MCEvent, sessionTimeout: number) => {
