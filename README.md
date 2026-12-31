@@ -6,7 +6,7 @@
 
 ## General Information
 
-This component sends events to [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). The [component](src/index.ts) stores device and session IDs on the client. The caller supplies the user ID ([#22](https://github.com/managed-components/amplitude/issues/22)).
+This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). It employs the Fetch API to send server-side requests to Amplitude’s endpoint. The MC stores device and session IDs on the client. The caller supplies the user ID ([#22](https://github.com/managed-components/amplitude/issues/22)).
 
 ---
 
@@ -20,9 +20,9 @@ This component sends events to [Amplitude HTTP V2](https://amplitude.com/docs/ap
 
 `eu_data` For EU data residency, the project must first be set up inside [Amplitude EU](https://analytics.eu.amplitude.com/signup). Toggle on this field to change the standard endpoint with the EU residency endpoint: `https://api.eu.amplitude.com/2/httpapi`.
 
-#### Minimum ID Length `Integer`, _optional_
+#### Minimun Id Length `Integer`, _optional_
 
-`min_id_length` Use an [integer](https://amplitude.com/docs/apis/analytics/http-v2#options) to override the minimum length of user and device IDs. The [component](src/index.ts) forwards this setting unchanged, so supply a number such as `3` instead of the string `"3"`.
+`min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
 
 ## Fields Description
 
@@ -32,7 +32,7 @@ Fields are properties that can/must be sent with certain events.
 
 ##### Event Type `string` _required_
 
-`event_type` Use `payload.event_type` for a regular event, for example `webcm.track('event', { event_type: 'signup' })`. The [component](src/index.ts) sends `pageview` for a page view and uses the [ecommerce event name](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-events) for ecommerce.
+`event_type` Amplitude's `event_type` property should be holding the event name. In this implementation, the event name will be set to 'pageview' for a pageview event type. In case of event or ecommerce event types, it will recieve `payload.event_type`. For example, in WebCM, `webcm.track('event', {event_type: 'signup'})` will result in sending `event_type: 'signup'`.
 
 ---
 
@@ -42,19 +42,19 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### Event Properties `object` _optional_
 
-`event_properties` The [component](src/index.ts) copies event fields here after removing routing fields. It maps the `user_` and `groups_` prefixes separately.
+`event_properties` All Properties are by default sent as `event_properties`. This is true with the exception of properties that begin with `user_` or `groups_` prefixes.
 
 ##### User Properties `object` _optional_
 
-`user_properties` Prefix each [user property](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) with `user_`. For example, `webcm.track('event', { event_type: 'signup', user_name: 'My Name' })` sends `user_properties.name` with the value `My Name`.
+`user_properties` To send `user_properties`, name your fields/event parameters with the prefix `"user_"`. For example, in WebCM: `webcm.track('event', { name: 'signup', user_name: 'My Name' })`. Since in WebCM, all event properties are automatically directed to the tool without the need for mapping configuration, the following code should add `user_name` to `user_properties`. It will omit the prefix from the property name, so it will send `name` as the key and `My Name` as the value.
 
 ##### Groups `object` _optional_
 
-`groups` Prefix each [group](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) with `groups_`. For example, `webcm.track('event', { event_type: 'signup', groups_company: 'My Company Name' })` sends `groups.company` with the value `My Company Name`.
+`groups` To send the `groups` property, name your fields/event parameters with the prefix `“groups_”`. For example, in WebCM: `webcm.track('event', {name: 'signup', groups_company: 'My Company Name'})`. Since in WebCM all of the event properties are automatically directed to the tool (without the need for mapping configuration), the following code should end up adding `groups_company` to `groups`. It will omit the prefix from the property name, so it will send `company` as the key and `My Company` as the value.
 
 ##### User ID `string` _optional_
 
-`user_id` Identifies a known user in [Amplitude HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) moves the fields in `payload.data` to `payload.ecommerce` and leaves other top-level fields in place. Reading only `payload.user_id` missed IDs supplied solely in that nested object ([#22](https://github.com/managed-components/amplitude/issues/22)). The component [prefers an explicit top-level ID](src/user-id.test.ts) and falls back to the nested ID. It uses that same value for both `user_id` and `user_properties.id`. If neither ID is supplied, it omits both fields.
+`user_id` Identifies a known user in [Amplitude](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). For [WebCM](https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135) ecommerce events, the [top-level ID takes precedence](src/user-id.test.ts) over `ecommerce.user_id` ([#22](https://github.com/managed-components/amplitude/issues/22)). The component uses the same ID for `user_id` and `user_properties.id` and omits both when no ID is supplied.
 
 ---
 

@@ -1,6 +1,15 @@
 import { ComponentSettings, Manager, MCEvent } from '@managed-components/types'
 import UAParser from 'ua-parser-js'
 
+// Get the user ID supplied with the event, if it does not exist, then do not set it.
+const getUserId = (payload: MCEvent['payload']): string | null => {
+  const userId = payload.user_id
+  if (!userId) {
+    return null
+  }
+  return userId
+}
+
 // Get the device ID stored in the client, if it does not exist, make a random one, save it in the client, and return it.
 const getDeviceId = (event: MCEvent) => {
   const { client } = event
@@ -41,7 +50,8 @@ export default async function (manager: Manager, settings: ComponentSettings) {
     const { client } = event
     const parsedUserAgent = UAParser(client.userAgent)
     const payload = ecomPayload ? ecomPayload : event.payload
-    const userId = payload.user_id
+    // eventData builds the eventData object to be used in the request body
+    const userId = getUserId(payload)
     delete payload.eu_data
 
     const eventData = {
@@ -89,12 +99,13 @@ export default async function (manager: Manager, settings: ComponentSettings) {
 
   const ecomDataMap = (event: MCEvent) => {
     const { type, name } = event
-    // WebCM moves payload.data into ecommerce. Prefer an explicit outer user ID.
+    let { payload } = event
+    payload = { ...payload, ...payload.ecommerce }
+    delete payload.ecommerce
+    // Prefer the outer user ID when WebCM also supplies a nested ID.
     // https://github.com/managed-components/amplitude/issues/22
     // https://github.com/cloudflare/webcm/blob/8fb1eb25dd242a36cc8ae5d7a62488862edc79b1/src/server.ts#L128-L135
-    const { ecommerce, ...fields } = event.payload
-    const payload = { ...fields, ...ecommerce }
-    if (fields.user_id) payload.user_id = fields.user_id
+    if (event.payload.user_id) payload.user_id = event.payload.user_id
     if (type === 'ecommerce') {
       payload.event_type = name
       payload.productId = payload.products
