@@ -32,7 +32,7 @@ Fields are properties that can/must be sent with certain events.
 
 ##### Event Type `string` _required_
 
-`event_type` Amplitude's `event_type` property should be holding the event name. In this implementation, the event name will be set to 'pageview' for a pageview event type. In case of event or ecommerce event types, it will recieve `payload.event_type`. For example, in WebCM, `webcm.track('event', {event_type: 'signup'})` will result in sending `event_type: 'signup'`.
+`event_type` Only the **Event** action requires you to supply an [event name](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). For example, in WebCM, `webcm.track('event', {event_type: 'signup'})` sends `event_type: 'signup'`. In Zaraz, map `event_type` to `{{ client.__zarazTrack }}` to preserve the [original event name](https://developers.cloudflare.com/zaraz/reference/context/#event-properties). **Include Event Properties** alone does not supply the name ([Cloudflare #34](https://github.com/cloudflare/managed-component-to-cloudflare-worker/issues/34)). Pageviews use `pageview` automatically, and [ecommerce events](#ecommerce) use their own names.
 
 ---
 
@@ -46,11 +46,11 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ##### User Properties `object` _optional_
 
-`user_properties` To send `user_properties`, name your fields/event parameters with the prefix `"user_"`. For example, in WebCM: `webcm.track('event', { name: 'signup', user_name: 'My Name' })`. Since in WebCM, all event properties are automatically directed to the tool without the need for mapping configuration, the following code should add `user_name` to `user_properties`. It will omit the prefix from the property name, so it will send `name` as the key and `My Name` as the value.
+`user_properties` To send `user_properties`, name your fields/event parameters with the prefix `"user_"`. For example, in WebCM: `webcm.track('event', { event_type: 'signup', user_name: 'My Name' })`. Since in WebCM, all event properties are automatically directed to the tool without the need for mapping configuration, the following code should add `user_name` to `user_properties`. It will omit the prefix from the property name, so it will send `name` as the key and `My Name` as the value.
 
 ##### Groups `object` _optional_
 
-`groups` To send the `groups` property, name your fields/event parameters with the prefix `“groups_”`. For example, in WebCM: `webcm.track('event', {name: 'signup', groups_company: 'My Company Name'})`. Since in WebCM all of the event properties are automatically directed to the tool (without the need for mapping configuration), the following code should end up adding `groups_company` to `groups`. It will omit the prefix from the property name, so it will send `company` as the key and `My Company` as the value.
+`groups` To send the `groups` property, name your fields/event parameters with the prefix `“groups_”`. For example, in WebCM: `webcm.track('event', {event_type: 'signup', groups_company: 'My Company Name'})`. Since in WebCM all of the event properties are automatically directed to the tool (without the need for mapping configuration), the following code should end up adding `groups_company` to `groups`. It will omit the prefix from the property name, so it will send `company` as the key and `My Company Name` as the value.
 
 ##### User ID `string` _optional_
 
