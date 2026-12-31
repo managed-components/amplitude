@@ -60,7 +60,7 @@ Amplitude distinguishes between Event Properties, User Properties, and Group Pro
 
 ## Ecommerce
 
-The component [maps the supplied currency](src/currency.test.ts) to the [HTTP V2 `currency` field](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) in uppercase and preserves the original `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). For example, [Zaraz’s `usd`](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-viewed) becomes `USD` only in the native field. [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) also requires revenue or price.
+Amplitude allows sending the following types of ecommerce properties: `price`, `quantity`, `productId`, `revenue` and `revenueType`. You can see their definitions [here](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#keys-for-the-event-argument). In this implementation we do not use the `price` property.
 
 This MC therefore, supports two types of Ecommerce events:
 
@@ -105,16 +105,14 @@ webcm.track('ecommerce', {
 })
 ```
 
-The items cost 25 USD. Shipping and tax bring the total to 30 USD. For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the [event mapper](src/index.ts) sends the following top-level [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys). The product prices remain in `event_properties.products`.
+The component [uppercases the native `currency` field](src/currency.test.ts) for [Amplitude currency conversion](https://amplitude.com/docs/data/currency-conversion#enabling-conversion) and preserves the original `event_properties.currency` ([#18](https://github.com/managed-components/amplitude/issues/18)). For example, [Zaraz’s `usd`](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#product-viewed) becomes `USD`. Conversion requires price or revenue.
 
-```json
-{
-  "currency": "USD",
-  "productId": "1111product,2222product",
-  "quantity": 4,
-  "revenue": 25,
-  "revenueType": "Purchase"
-}
-```
+For this [order](https://developers.cloudflare.com/zaraz/web-api/ecommerce/#list-of-supported-parameters), the component sends these [HTTP V2 fields](https://amplitude.com/docs/apis/analytics/http-v2#event-array-keys) alongside the original products in `event_properties`.
+
+- `currency` — `USD`
+- `productId` — `1111product,2222product`
+- `quantity` — `4`
+- `revenue` — `25.0`
+- `revenueType` — `Purchase`
 
 ---
