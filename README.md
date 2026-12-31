@@ -16,6 +16,14 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 
 `api_key` Used to pass your Amplitude's Project API key. See [Find your Amplitude Project API Credentials](https://www.docs.developers.amplitude.com/analytics/find-api-credentials/) for help locating your credentials.
 
+#### Share Device and Session IDs `boolean` _optional_
+
+`data_layer_identity` Set to `true` to share device and session IDs with the [data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) on each pageview and when a new session starts ([#20](https://github.com/managed-components/amplitude/issues/20)). Google Tag Manager can use these IDs to initialize the [Amplitude Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-the-sdk-chooses-identifiers-on-load). Sharing is off by default and requires [script execution permission](https://managedcomponents.dev/specs/manifest/permissions/). An explicit `device_id` applies only to the current event.
+
+#### Data Layer Event Name `string` _optional_
+
+`data_layer_event_name` When ID sharing is enabled, leave this field blank to use `amplitude_identity` or enter a custom event name. In Google Tag Manager, use the same name for the [Custom Event trigger](https://support.google.com/tagmanager/answer/7679219?hl=en). If [Zaraz data layer compatibility](https://developers.cloudflare.com/zaraz/advanced/datalayer-compatibility/) is enabled, exclude this event from **All Tracks** actions that forward events to Amplitude ([#19](https://github.com/managed-components/amplitude/issues/19)).
+
 #### EU Data Residency `boolean` _optional_
 
 `eu_data` For EU data residency, the project must first be set up inside [Amplitude EU](https://analytics.eu.amplitude.com/signup). Toggle on this field to change the standard endpoint with the EU residency endpoint: `https://api.eu.amplitude.com/2/httpapi`.
@@ -23,6 +31,10 @@ This Managed Component (MC) uses [Amplitude’s HTTP API v2](https://www.docs.de
 #### Minimun Id Length `Integer`, _optional_
 
 `min_id_length` Use this field to override the Device IDs and User IDs minimum length. For more information, see Amplitude's docs for [Options](https://www.docs.developers.amplitude.com/analytics/apis/http-v2-api/#options).
+
+#### Session Timeout `Integer`, _optional_
+
+`session_timeout` Set the inactivity limit in milliseconds. Each event restarts the timer. After the timeout, the next event starts a new session ([#23](https://github.com/managed-components/amplitude/issues/23)). Use `1800000` to match the [Amplitude Browser SDK’s default of 30 minutes](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions#how-sessions-work). Leave this field blank to keep the session ID for the [browser session](https://managedcomponents.dev/specs/client/set/). With ID sharing enabled, a positive timeout is available as `amplitude_identity.sessionTimeout`.
 
 ## Fields Description
 
